@@ -1,5 +1,6 @@
 package com.vknxworks.datectrl.ui.agenda
 
+import com.vknxworks.datectrl.ui.theme.pulseBackground
 import com.vknxworks.datectrl.ui.theme.PulseRingHero
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.background
@@ -154,7 +155,7 @@ fun AgendaScreen() {
         }
         byDay.forEach { (day, events) ->
             item(key = "d$day") {
-                Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(start = Gutter + 4.dp, end = Gutter, top = 14.dp, bottom = 4.dp)) {
+                Column(Modifier.fillMaxWidth().pulseBackground().padding(start = Gutter + 4.dp, end = Gutter, top = 14.dp, bottom = 4.dp)) {
                     SectionLabel(relativeDay(context, day, long = true).uppercase())
                 }
             }

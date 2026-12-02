@@ -1,5 +1,6 @@
 package com.vknxworks.datectrl.ui.nav
 
+import com.vknxworks.datectrl.ui.theme.pulseBackground
 import com.vknxworks.datectrl.ui.theme.PulseStatusBar
 import com.vknxworks.datectrl.ui.theme.pulseGlow
 import com.vknxworks.datectrl.ui.theme.LocalCtrlColors
@@ -86,7 +87,7 @@ import com.vknxworks.datectrl.ui.theme.CtrlColors
 
 @Composable
 fun AppRoot() {
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    Surface(Modifier.fillMaxSize().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent) {
         MainScaffold()
     }
 }
@@ -150,7 +151,7 @@ private fun MainScaffold() {
             if (maxWidth >= 600.dp) {
                 Row(Modifier.fillMaxSize()) {
                     NavigationRail(
-                        containerColor = MaterialTheme.colorScheme.background,
+                        containerColor = androidx.compose.ui.graphics.Color.Transparent,
                         modifier = Modifier.fillMaxHeight().statusBarsPadding(),
                     ) {
                         Spacer(Modifier.weight(1f))

@@ -1,5 +1,6 @@
 package com.vknxworks.datectrl
 
+import com.vknxworks.datectrl.ui.theme.pulseBackground
 import android.content.ContentUris
 import android.content.Intent
 import android.os.Bundle
@@ -37,7 +38,7 @@ class EditActivity : ComponentActivity() {
         if (savedInstanceState == null && launch is Launch.Insert) container.prefill = draftFrom(this, launch)
         setContent {
             CtrlWindow(this) {
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                Surface(Modifier.fillMaxSize().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent) {
                     val navController = rememberNavController()
                     val navigator = remember(navController) { ExitNavigator(navController) { done(null) } }
                     CompositionLocalProvider(LocalNavigator provides navigator) {
