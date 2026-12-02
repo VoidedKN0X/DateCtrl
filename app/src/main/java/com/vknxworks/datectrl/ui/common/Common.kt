@@ -221,7 +221,7 @@ val REMINDER_CHOICES = listOf(0, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 1440, 
 
 /** Colours for new calendars (the Ctrl accent first). */
 val CALENDAR_COLORS = listOf(
-    0xFFB48CFF.toInt(), 0xFF4F8EF7.toInt(), 0xFF2BB673.toInt(), 0xFFF2B63D.toInt(),
+    0xFF818CF8.toInt(), 0xFF4F8EF7.toInt(), 0xFF2BB673.toInt(), 0xFFF2B63D.toInt(),
     0xFFF2704D.toInt(), 0xFFE0558F.toInt(), 0xFF35B8C4.toInt(), 0xFF8A8F98.toInt(),
 )
 

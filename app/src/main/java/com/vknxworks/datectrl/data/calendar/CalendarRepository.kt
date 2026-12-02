@@ -483,7 +483,7 @@ class CalendarRepository(private val context: Context, private val scope: Corout
     companion object {
         /** The account name of calendars DateCtrl makes on this phone. */
         const val LOCAL_ACCOUNT = "DateCtrl"
-        const val DEFAULT_COLOR = 0xFFB48CFF.toInt()
+        const val DEFAULT_COLOR = 0xFF818CF8.toInt()
 
         fun asSyncAdapter(uri: Uri, account: String, type: String): Uri = uri.buildUpon()
             .appendQueryParameter(CalendarContract.CALLER_IS_SYNCADAPTER, "true")
