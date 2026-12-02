@@ -1,5 +1,7 @@
 package com.vknxworks.datectrl.ui.agenda
 
+import com.vknxworks.datectrl.ui.theme.PulseRingHero
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -122,6 +124,20 @@ fun AgendaScreen() {
         }
         if (q.isNotEmpty()) {
             searchResults(hits, today) { h -> nav.navigate(EventRoute(h.eventId, h.begin, h.end)) }
+        }
+        if (q.isEmpty()) {
+            item(key = "hero") {
+                // Pulse: today inside one glowing ring that fills as the day goes by, today's events under it.
+                val now = java.time.LocalTime.now()
+                val count = byDay[today]?.size ?: 0
+                PulseRingHero(
+                    value = today.format(java.time.format.DateTimeFormatter.ofPattern("EEE d", java.util.Locale.getDefault())),
+                    label = stringResource(R.string.today),
+                    fraction = (now.toSecondOfDay() / 86_400f),
+                    line = pluralStringResource(R.plurals.hero_events_today, count, count),
+                    modifier = Modifier.padding(vertical = 4.dp),
+                )
+            }
         }
         if (q.isEmpty() && all != null && byDay.isEmpty()) {
             item {

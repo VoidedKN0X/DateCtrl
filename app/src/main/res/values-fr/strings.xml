@@ -367,4 +367,9 @@
     <string name="pulse_appearance">Apparence</string>
     <string name="pulse_wallpaper">Couleur du fond d\'écran</string>
     <string name="pulse_wallpaper_subtitle">Utiliser la couleur de votre fond d\'écran comme couleur d\'accent au lieu de celle de l\'app</string>
+    <plurals name="hero_events_today">
+        <item quantity="one">%1$d événement aujourd’hui</item>
+        <item quantity="many">%1$d événements aujourd’hui</item>
+        <item quantity="other">%1$d événements aujourd’hui</item>
+    </plurals>
 </resources>

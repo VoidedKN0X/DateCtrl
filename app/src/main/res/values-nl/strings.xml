@@ -363,4 +363,8 @@
     <string name="pulse_appearance">Weergave</string>
     <string name="pulse_wallpaper">Kleur uit je achtergrond</string>
     <string name="pulse_wallpaper_subtitle">Gebruik de kleur van je achtergrond als accentkleur in plaats van die van de app</string>
+    <plurals name="hero_events_today">
+        <item quantity="one">%1$d afspraak vandaag</item>
+        <item quantity="other">%1$d afspraken vandaag</item>
+    </plurals>
 </resources>
