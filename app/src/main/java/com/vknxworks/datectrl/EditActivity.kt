@@ -38,7 +38,7 @@ class EditActivity : ComponentActivity() {
         if (savedInstanceState == null && launch is Launch.Insert) container.prefill = draftFrom(this, launch)
         setContent {
             CtrlWindow(this) {
-                Surface(Modifier.fillMaxSize().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent) {
+                Surface(Modifier.fillMaxSize().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground) {
                     val navController = rememberNavController()
                     val navigator = remember(navController) { ExitNavigator(navController) { done(null) } }
                     CompositionLocalProvider(LocalNavigator provides navigator) {
