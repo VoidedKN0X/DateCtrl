@@ -130,7 +130,7 @@ fun CalendarsScreen() {
             }
             item(key = "g_$account") {
                 Column(
-                    Modifier.fillMaxWidth().padding(horizontal = Gutter).clip(CtrlShapes.Card).background(CtrlColors.Surface)
+                    Modifier.fillMaxWidth().padding(horizontal = Gutter).clip(CtrlShapes.Card)
                         .border(1.dp, CtrlColors.Outline, CtrlShapes.Card),
                 ) {
                     list.forEachIndexed { i, cal ->

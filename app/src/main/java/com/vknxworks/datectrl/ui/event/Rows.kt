@@ -48,7 +48,7 @@ import java.time.ZoneOffset
 fun InstanceRow(e: Instance, day: LocalDate, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val context = LocalContext.current
     Row(
-        modifier.fillMaxWidth().heightIn(min = 64.dp).clip(CtrlShapes.Card).background(CtrlColors.Surface)
+        modifier.fillMaxWidth().heightIn(min = 64.dp).clip(CtrlShapes.Card)
             .border(1.dp, CtrlColors.Outline, CtrlShapes.Card).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

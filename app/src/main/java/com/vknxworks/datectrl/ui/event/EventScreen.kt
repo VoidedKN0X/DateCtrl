@@ -151,9 +151,9 @@ private fun Details(e: EventDetail, begin: Long, end: Long) {
             modifier = Modifier.fillMaxWidth().padding(horizontal = Gutter, vertical = 6.dp),
         ) {
             SelectionContainer {
-                Text(e.title.ifBlank { stringResource(R.string.no_title) }, style = MaterialTheme.typography.headlineMedium, color = CtrlColors.OnAccent)
+                Text(e.title.ifBlank { stringResource(R.string.no_title) }, style = MaterialTheme.typography.headlineMedium, color = CtrlColors.Text)
             }
-            Text(timeRange(context, b, en, e.allDay), style = MaterialTheme.typography.titleMedium, color = CtrlColors.OnAccent)
+            Text(timeRange(context, b, en, e.allDay), style = MaterialTheme.typography.titleMedium, color = CtrlColors.Text)
         }
         Group {
             GroupRow(
