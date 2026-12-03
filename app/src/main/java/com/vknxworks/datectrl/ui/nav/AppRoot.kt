@@ -1,4 +1,5 @@
 package com.vknxworks.datectrl.ui.nav
+import com.vknxworks.datectrl.ui.theme.islandSource
 
 import com.vknxworks.datectrl.ui.theme.pulseBackground
 import com.vknxworks.datectrl.ui.theme.PulseStatusBar
@@ -207,7 +208,7 @@ private fun PhoneLayout(navController: NavHostController, showTabs: Boolean, sel
 
 @Composable
 private fun AppNavHost(navController: NavHostController) {
-    NavHost(navController, startDestination = MonthRoute) {
+    NavHost(navController, startDestination = MonthRoute, modifier = Modifier.islandSource()) {
         composable<MonthRoute> { Gate { MonthScreen() } }
         composable<AgendaRoute> { Gate { AgendaScreen() } }
         composable<CalendarsRoute> { Gate { CalendarsScreen() } }

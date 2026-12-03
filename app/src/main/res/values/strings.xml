@@ -329,6 +329,8 @@
     <string name="pulse_appearance">Appearance</string>
     <string name="pulse_wallpaper">Colour from wallpaper</string>
     <string name="pulse_wallpaper_subtitle">Use your wallpaper\'s colour as the accent instead of this app\'s own</string>
+    <string name="island_reduce_transparency">Reduce transparency</string>
+    <string name="island_reduce_transparency_subtitle">Solid panels instead of glass, nothing blurred</string>
     <plurals name="hero_events_today">
         <item quantity="one">%1$d event today</item>
         <item quantity="other">%1$d events today</item>

@@ -367,6 +367,8 @@
     <string name="pulse_appearance">Darstellung</string>
     <string name="pulse_wallpaper">Farbe vom Hintergrundbild</string>
     <string name="pulse_wallpaper_subtitle">Nutze die Farbe deines Hintergrundbilds als Akzentfarbe statt der eigenen Farbe der App</string>
+    <string name="island_reduce_transparency">Transparenz reduzieren</string>
+    <string name="island_reduce_transparency_subtitle">Feste Flächen statt Glas, nichts verschwommen</string>
     <plurals name="hero_events_today">
         <item quantity="one">%1$d Termin heute</item>
         <item quantity="other">%1$d Termine heute</item>
