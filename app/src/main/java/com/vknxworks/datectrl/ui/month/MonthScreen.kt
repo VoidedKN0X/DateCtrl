@@ -1,4 +1,5 @@
 package com.vknxworks.datectrl.ui.month
+import androidx.compose.runtime.mutableStateOf
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -186,6 +187,9 @@ fun MonthScreen() {
     if (quickAdd) QuickAddSheet(onDismiss = { quickAdd = false }, day = selected)
 }
 
+/** Words that mark an event as a birthday, in the app's languages (for the cake easter egg). */
+private val BirthdayWords = listOf("birthday", "verjaardag", "jarig", "anniversaire", "geburtstag")
+
 private val CELL_HEIGHT = 50.dp
 private val GRID_HEIGHT = CELL_HEIGHT * 6
 private val WEEK_COL = 26.dp
@@ -197,8 +201,11 @@ private fun MonthGrid(month: YearMonth, firstDay: DayOfWeek, selected: LocalDate
     val c = context.container
     val start = month.atDay(1).let { d -> d.minusDays(((d.dayOfWeek.value - firstDay.value + 7) % 7).toLong()) }
     val end = start.plusDays(41)
+    var cakes by remember { mutableStateOf(emptySet<LocalDate>()) }
     val events by produceState(emptyMap<LocalDate, List<Int>>(), month, firstDay, version) {
         val list = c.calendar.instancesForDays(start, end)
+        // Easter egg: days with a birthday get a little cake.
+        cakes = list.filter { e -> BirthdayWords.any { e.title.contains(it, ignoreCase = true) } }.map { it.firstDay() }.toSet()
         val map = HashMap<LocalDate, MutableList<Int>>()
         for (e in list) {
             var d = maxOf(e.firstDay(), start)
@@ -240,7 +247,7 @@ private fun MonthGrid(month: YearMonth, firstDay: DayOfWeek, selected: LocalDate
                         verticalArrangement = Arrangement.Center,
                     ) {
                         Text(
-                            day.dayOfMonth.toString(),
+                            if (day in cakes) "🎂" else day.dayOfMonth.toString(),
                             style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
                             color = when {
                                 isSel -> CtrlColors.OnAccent
