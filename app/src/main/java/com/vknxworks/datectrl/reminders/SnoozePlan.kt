@@ -27,6 +27,16 @@ internal object SnoozePlan {
 
     fun key(eventId: Long, begin: Long): String = "$eventId:$begin"
 
+    /**
+     * Whether the open intent really came from one of DateCtrl's own reminder notifications: it must carry this
+     * install's secret token. MainActivity is open to other apps (to show calendar events), so a plain "from a
+     * reminder" flag could be faked to cancel a snooze. Compared in constant time; empty or missing never matches.
+     */
+    fun tokenMatches(expected: String?, given: String?): Boolean {
+        if (expected.isNullOrEmpty() || given.isNullOrEmpty()) return false
+        return java.security.MessageDigest.isEqual(expected.toByteArray(Charsets.UTF_8), given.toByteArray(Charsets.UTF_8))
+    }
+
     fun encode(e: Entry): String = "${e.end},${if (e.allDay) 1 else 0},${e.at},${if (e.stored) 1 else 0}"
 
     /** Reads an entry back; anything malformed gives null (and is then forgotten). */

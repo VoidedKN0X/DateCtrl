@@ -6,6 +6,9 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 
 ## Unreleased
 
+### Security
+- **Another app can no longer cancel a snoozed reminder.** Opening a reminder notification cancels the snooze waiting for it (so it doesn't pop up again). Until now DateCtrl recognised "opened from a reminder" by a simple on/off flag, and because the calendar screen can be opened by other apps (to show an event), another app that knew an event's id and exact start time could set that flag and quietly cancel your snooze, so the reminder never came back. Now each reminder notification carries a random secret made once on your phone (kept in DateCtrl's private files, never backed up), and a snooze is only cancelled when that secret matches. You won't notice anything: tapping a reminder still cancels its snooze. One exception for the update moment only: a reminder notification that was already showing before you updated still opens the event, but doesn't cancel its snooze, so that snooze still shows once more.
+
 ### Documentation
 - README: the Ctrl series table now lists DiagCtrl, the new offline phone test and report app. Docs only; the app itself is unchanged.
 

@@ -52,14 +52,14 @@ class MainActivity : ComponentActivity() {
         }
         val launch = Launch.from(intent)
         launch?.let { container.pending.value = it }
-        // Opened from a reminder: a snooze still waiting for that occurrence is no longer needed.
+        // Opened from a reminder: a snooze still waiting for that occurrence is no longer needed. Only DateCtrl's own
+        // notification carries the secret token, so another app opening this screen can't cancel a snooze.
         val begin: Long? = (launch as? Launch.ShowEvent)?.begin
-        if (launch is Launch.ShowEvent && begin != null &&
-            intent?.getBooleanExtra(com.vknxworks.datectrl.reminders.Reminders.EXTRA_FROM_REMINDER, false) == true
-        ) {
+        val token = runCatching { intent?.getStringExtra(com.vknxworks.datectrl.reminders.Reminders.EXTRA_FROM_REMINDER) }.getOrNull()
+        if (launch is Launch.ShowEvent && begin != null && !token.isNullOrEmpty()) {
             val app = applicationContext
             val id = launch.id
-            Thread { runCatching { com.vknxworks.datectrl.reminders.Snoozes.cancel(app, id, begin) } }.start()
+            Thread { runCatching { com.vknxworks.datectrl.reminders.Snoozes.cancelFromReminder(app, id, begin, token) } }.start()
         }
     }
 }

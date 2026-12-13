@@ -85,7 +85,10 @@ class ReminderActionReceiver : BroadcastReceiver() {
 object Reminders {
     const val CHANNEL = "reminders"
 
-    /** Set on the notification's open intent, so opening a reminder cancels a snooze waiting for it. */
+    /**
+     * Set on the notification's open intent, so opening a reminder cancels a snooze waiting for it. Holds this
+     * install's secret token ([Snoozes.openToken]), not just "true", so another app can't fake it.
+     */
     const val EXTRA_FROM_REMINDER = "com.vknxworks.datectrl.FROM_REMINDER"
     private const val SNOOZE_MS = 10 * 60_000L
 
@@ -190,7 +193,7 @@ object Reminders {
                 .setData(ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, r.eventId))
                 .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, r.begin)
                 .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, r.end)
-                .putExtra(EXTRA_FROM_REMINDER, true)
+                .putExtra(EXTRA_FROM_REMINDER, Snoozes.openToken(context))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )

@@ -51,6 +51,30 @@ object Snoozes {
 
     private fun prefs(context: Context): SharedPreferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
+    /** Separate file: [all] treats every key in [PREFS] as a snooze record. */
+    private const val TOKEN_PREFS = "reminder_token"
+    private const val TOKEN_KEY = "open"
+
+    /**
+     * A random secret made once per install and kept in DateCtrl's private files (left out of every backup).
+     * It goes into each reminder's open intent; only an intent that carries it may cancel a snooze.
+     */
+    @Synchronized
+    fun openToken(context: Context): String {
+        val p = context.getSharedPreferences(TOKEN_PREFS, Context.MODE_PRIVATE)
+        p.getString(TOKEN_KEY, null)?.takeIf { it.length >= 32 }?.let { return it }
+        val bytes = ByteArray(32).also { java.security.SecureRandom().nextBytes(it) }
+        val token = bytes.joinToString("") { "%02x".format(it) }
+        p.edit().putString(TOKEN_KEY, token).commit()
+        return token
+    }
+
+    /** Opened from a reminder notification: cancel the waiting snooze, but only if [token] is this install's own. */
+    fun cancelFromReminder(context: Context, eventId: Long, begin: Long, token: String?) {
+        if (!SnoozePlan.tokenMatches(openToken(context), token)) return
+        cancel(context, eventId, begin)
+    }
+
     private fun granted(context: Context, p: String) = ContextCompat.checkSelfPermission(context, p) == PackageManager.PERMISSION_GRANTED
 
     private fun all(context: Context): List<Entry> {

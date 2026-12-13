@@ -101,4 +101,17 @@ class SnoozePlanTest {
         assertTrue(SnoozePlan.overflow(list, max = 5).isEmpty())
         assertEquals(listOf(1L, 2L), SnoozePlan.overflow(list, max = 3).map { it.eventId })
     }
+
+    @Test
+    fun openTokenMustMatchExactly() {
+        val token = "a".repeat(64)
+        assertTrue(SnoozePlan.tokenMatches(token, token))
+        assertFalse(SnoozePlan.tokenMatches(token, "b".repeat(64)))
+        assertFalse(SnoozePlan.tokenMatches(token, token.dropLast(1)))
+        assertFalse(SnoozePlan.tokenMatches(token, "true"))
+        assertFalse(SnoozePlan.tokenMatches(token, null))
+        assertFalse(SnoozePlan.tokenMatches(token, ""))
+        assertFalse(SnoozePlan.tokenMatches(null, token))
+        assertFalse(SnoozePlan.tokenMatches("", ""))
+    }
 }
