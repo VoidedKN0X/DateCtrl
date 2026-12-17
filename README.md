@@ -10,6 +10,15 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 
 <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/VoidedKN0X/DateCtrl"><img src=".github/assets/badge_obtainium.png" alt="Get it on Obtainium" height="80"></a> <a href="https://voidedkn0x.github.io/CtrlF-Droid/"><img src=".github/assets/badge_ctrlf-droid.png" alt="Get it from our F-Droid repo" height="80"></a>
 
+## Screenshots
+
+<p>
+<img src=".github/assets/screenshots/1-month.png" width="200" alt="Month">
+<img src=".github/assets/screenshots/2-agenda.png" width="200" alt="Agenda">
+<img src=".github/assets/screenshots/3-event.png" width="200" alt="Event">
+<img src=".github/assets/screenshots/4-quick-add.png" width="200" alt="Quick add">
+</p>
+
 ## Features
 
 - **Works fully offline.** DateCtrl doesn't have the internet permission and never goes online. It reads and writes Android's own calendar storage, so accounts keep syncing through their own apps
