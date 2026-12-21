@@ -57,15 +57,6 @@ If the Obtainium button doesn't open the app, add `https://github.com/VoidedKN0X
 
 **Use it as your calendar app:** Android opens events and "Add to calendar" in DateCtrl; if another calendar app is installed, Android may ask which app to use the first time. Turn reminders off in your old calendar app so you don't get each one twice. To sync a calendar with a server, add the account with a sync app such as DAVx⁵; DateCtrl shows it straight away. DateCtrl works as a normal app on any Android 15+ ROM; it doesn't need to be built into the system.
 
-## Getting started
-
-- **Month:** tap a day to see its events, swipe for other months, tap Today to come back. The + adds an event on the chosen day.
-- **Agenda:** scroll through what's coming up, or search by title or place.
-- **Calendars:** tap a calendar to show or hide it. The + adds a calendar on this phone; the pencil renames, recolours or deletes it. **Import events** and **Export events** at the bottom read and save .ics files.
-- **Events:** tap an event for its details, then the pencil to change it or the bin to delete it.
-
-Settings and About are behind your profile picture at the top right of every tab.
-
 ## Is it safe to install?
 
 - **Open source.** All of DateCtrl's code is in this repo, under the GPL-3.0 licence. Anyone can read it.
@@ -96,6 +87,15 @@ Android also lists a "dynamic receiver" permission (`DYNAMIC_RECEIVER_NOT_EXPORT
 
 See [Privacy](#privacy) for what happens to your data.
 
+## Getting started
+
+- **Month:** tap a day to see its events, swipe for other months, tap Today to come back. The + adds an event on the chosen day.
+- **Agenda:** scroll through what's coming up, or search by title or place.
+- **Calendars:** tap a calendar to show or hide it. The + adds a calendar on this phone; the pencil renames, recolours or deletes it. **Import events** and **Export events** at the bottom read and save .ics files.
+- **Events:** tap an event for its details, then the pencil to change it or the bin to delete it.
+
+Settings and About are behind your profile picture at the top right of every tab.
+
 ## App lock
 
 Turn it on under **Settings > Privacy and security > App lock** (tap your profile picture at the top right, then **Settings**). It's off until you turn it on.
@@ -119,6 +119,10 @@ Turn it on under **Settings > Privacy and security > App lock** (tap your profil
 - Exported .ics files hold your events as they are and go only where you save them; a shared event goes only to the app you pick. Importing reads only the file you pick or open with DateCtrl.
 - DateCtrl is left out of Android's cloud backup and its phone-to-phone transfer.
 - The Support, Report a bug, Source code and Licence links on the You page open in your browser, only when you tap them.
+
+## Security
+
+Found a security problem? Please don't open a public issue: [report it privately](https://github.com/VoidedKN0X/DateCtrl/security/advisories/new). [SECURITY.md](SECURITY.md) says what counts, which versions get fixes and how releases are built and protected.
 
 ## How DateCtrl is made
 
