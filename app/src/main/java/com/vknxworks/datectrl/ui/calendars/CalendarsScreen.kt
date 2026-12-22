@@ -105,7 +105,9 @@ fun CalendarsScreen() {
         calendars.groupBy { if (it.local) "" else it.accountName }.toSortedMap(compareBy<String> { it.isNotEmpty() }.thenBy { it.lowercase() })
     }
 
-    LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    val tabList = androidx.compose.foundation.lazy.rememberLazyListState()
+    com.vknxworks.datectrl.ui.nav.ScrollToTopOnReselect(com.vknxworks.datectrl.ui.nav.CalendarsRoute, tabList)
+    LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), state = tabList, contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
             TabTitle(
                 stringResource(R.string.tab_calendars),

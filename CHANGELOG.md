@@ -4,6 +4,21 @@ What changed in each DateCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.13.4 (2026-12-22)
+
+Checked on a spare test phone with made-up events before this release was published.
+
+### Fixed
+- **Month:** the previous-day and next-day buttons now end at the same right edge as the cards and the buttons at the top; they used to stick out past it.
+- **Turning the phone keeps the page you were on** on wide screens.
+
+### Changed
+- **Tapping the tab you are already on goes back to the top** of Month, Agenda and Calendars.
+- **The keyboard is asked not to learn** what you type in the app.
+
+### Security
+- Releases are now signed with APK Signature Scheme v3 as well as v2, with the same key, so they install over earlier versions as before. Every build also checks the app's permissions against a fixed list, checks its libraries for known vulnerabilities and checks that the app writes nothing to the system log.
+
 ## v0.13.3 (2026-12-16)
 
 Checked on a spare test phone with a debug build and a made-up calendar before this release was published: the month view, the agenda, calendars, Back, the app being closed by Android in the background, large text and display size, landscape, light theme and every language.

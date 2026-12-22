@@ -125,7 +125,9 @@ fun MonthScreen() {
     }
 
     var quickAdd by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
-    LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    val tabList = androidx.compose.foundation.lazy.rememberLazyListState()
+    com.vknxworks.datectrl.ui.nav.ScrollToTopOnReselect(com.vknxworks.datectrl.ui.nav.MonthRoute, tabList)
+    LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), state = tabList, contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
             TabTitle(
                 monthName(shownMonth.year, shownMonth.monthValue),
@@ -158,7 +160,7 @@ fun MonthScreen() {
             }
         }
         item {
-            Row(Modifier.fillMaxWidth().padding(start = Gutter, end = 12.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     SectionLabel(relativeDay(context, selected).uppercase())
                     Text(dateLong(selected), style = MaterialTheme.typography.titleMedium, color = CtrlColors.Text)

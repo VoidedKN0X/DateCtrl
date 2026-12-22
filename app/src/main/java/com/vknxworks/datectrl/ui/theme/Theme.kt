@@ -294,7 +294,7 @@ fun DateCtrlTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable ()
             colorScheme = if (dark) DarkScheme else LightScheme,
             typography = AppTypography,
             shapes = AppShapes,
-            content = content,
+            content = { PrivateKeyboard(content) },
         )
     }
 }

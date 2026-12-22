@@ -97,7 +97,9 @@ fun AgendaScreen() {
     // Each event under the day it starts, or today for one that's already going on.
     val byDay = remember(shown, today) { shown.groupBy { maxOf(it.firstDay(), today) }.toSortedMap() }
 
-    LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    val tabList = androidx.compose.foundation.lazy.rememberLazyListState()
+    com.vknxworks.datectrl.ui.nav.ScrollToTopOnReselect(com.vknxworks.datectrl.ui.nav.AgendaRoute, tabList)
+    LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), state = tabList, contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
             TabTitle(
                 stringResource(R.string.tab_agenda),

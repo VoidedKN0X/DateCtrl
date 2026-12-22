@@ -1,0 +1,9 @@
+# The permissions DateCtrl's release APK asks for (checked in CI by .github/scripts/check-permissions.sh).
+# A change here needs a line in the README's permissions section too.
+android.permission.HIDE_OVERLAY_WINDOWS  # no other app's floating window over the lock and PIN screens
+android.permission.POST_NOTIFICATIONS  # event reminders
+android.permission.READ_CALENDAR  # shows your calendars
+android.permission.RECEIVE_BOOT_COMPLETED  # snoozed reminders are set again after a restart
+android.permission.USE_BIOMETRIC  # fingerprint unlock for the app lock
+android.permission.USE_EXACT_ALARM  # a snoozed reminder comes back on time
+android.permission.WRITE_CALENDAR  # adding, editing and deleting events
