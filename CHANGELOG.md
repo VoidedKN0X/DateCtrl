@@ -6,7 +6,7 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 
 ## v0.14.0 (2026-12-23)
 
-Checked on a test phone (Galaxy S9, Android 16) with made-up events: the update from 0.13.4, week and day view in dark and light, with large text, in four languages and turned on its side, adding an event by tapping an hour, and the view being remembered after closing the app. No crash.
+Checked on a test phone (Galaxy S9, Android 16) with made-up events: the update from 0.13.4, week and day view in dark and light, with large text, in four languages and turned on its side, tapping an hour to open the form for a new event (saving one from there was not tried), and the view being remembered after closing the app. No crash.
 
 ### Added
 - **Week and Day view.** Switch between Month, Week and Day at the top of the Month tab; DateCtrl remembers your choice. Events that overlap stand side by side, all-day events are on top, and a line marks the current time. Tap an event to open it, or an empty spot to add one at that hour.
