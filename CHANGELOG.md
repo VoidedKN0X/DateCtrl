@@ -12,7 +12,7 @@ Checked on a test phone (Galaxy S9, Android 16) with made-up events: the update 
 - **Week and Day view.** Switch between Month, Week and Day at the top of the Month tab; DateCtrl remembers your choice. Events that overlap stand side by side, all-day events are on top, and a line marks the current time. Tap an event to open it, or an empty spot to add one at that hour.
 
 ### Changed
-- **The blur behind the tab bar costs far less.** The bar now draws its own copy of what is behind it, only when that changes, instead of through a library that worked on every frame. It looks the same.
+- **The blur behind the tab bar** is the app's own code now, drawn only when what's behind it changes, instead of a library's. It looks the same.
 - Rows with a switch show their icon in the same tile as the other rows.
 
 ## v0.13.4 (2026-12-22)
