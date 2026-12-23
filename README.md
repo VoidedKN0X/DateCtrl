@@ -23,6 +23,7 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 
 - **Works fully offline.** DateCtrl doesn't have the internet permission and never goes online. It reads and writes Android's own calendar storage, so accounts keep syncing through their own apps
 - **Month view** with a dot per event under each day, swipe between months, Today, week numbers if you want them, and the chosen day's events below
+- **Week and Day view** on the Month tab: a timeline with events side by side when they overlap, all-day events on top, and a line at the current time. Tap an empty spot to add an event at that hour
 - **Agenda:** upcoming events day by day, three months ahead and more on request. **Search** looks through every event in your calendars, past and future, by title, place or description
 - **Quick add:** type "dentist friday 14:00", "tandarts vrijdag om 14u", "dentiste vendredi à 14h30" or "Zahnarzt Freitag um 14 Uhr" (English, Dutch, French or German), check what it understood and finish in the editor. Read on the phone, never sent anywhere
 - **Events** with title, all-day or start and end time, repeat (daily, weekly, monthly, yearly, or custom: every N days, weeks, months or years, until a date or a number of times; other repeats from other apps are kept), its own time zone, calendar, place, description and up to five reminders from 5 minutes to 2 weeks before or a custom time up to 4 weeks. A warning shows when it overlaps another event. Repeating events can be changed or deleted for one occurrence or the whole series

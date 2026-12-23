@@ -374,4 +374,10 @@
         <item quantity="many">%1$d événements aujourd’hui</item>
         <item quantity="other">%1$d événements aujourd’hui</item>
     </plurals>
+    <string name="view_week">Semaine</string>
+    <string name="view_day">Jour</string>
+    <string name="week_n">Semaine %1$d</string>
+    <string name="previous_week">Semaine précédente</string>
+    <string name="next_week">Semaine suivante</string>
+    <string name="new_event_at">Nouvel événement à %1$s</string>
 </resources>

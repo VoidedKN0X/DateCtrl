@@ -369,4 +369,10 @@
         <item quantity="one">%1$d afspraak vandaag</item>
         <item quantity="other">%1$d afspraken vandaag</item>
     </plurals>
+    <string name="view_week">Week</string>
+    <string name="view_day">Dag</string>
+    <string name="week_n">Week %1$d</string>
+    <string name="previous_week">Vorige week</string>
+    <string name="next_week">Volgende week</string>
+    <string name="new_event_at">Nieuwe afspraak om %1$s</string>
 </resources>

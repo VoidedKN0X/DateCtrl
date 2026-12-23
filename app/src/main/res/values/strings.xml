@@ -335,4 +335,10 @@
         <item quantity="one">%1$d event today</item>
         <item quantity="other">%1$d events today</item>
     </plurals>
+    <string name="view_week">Week</string>
+    <string name="view_day">Day</string>
+    <string name="week_n">Week %1$d</string>
+    <string name="previous_week">Previous week</string>
+    <string name="next_week">Next week</string>
+    <string name="new_event_at">New event at %1$s</string>
 </resources>

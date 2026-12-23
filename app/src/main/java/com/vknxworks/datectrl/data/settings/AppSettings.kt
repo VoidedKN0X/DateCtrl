@@ -31,6 +31,13 @@ enum class WeekStart(@StringRes val label: Int) {
     SUNDAY(R.string.week_sunday),
 }
 
+/** What the first tab shows: the month, or a week or a day with its hours. */
+enum class CalendarView(@StringRes val label: Int) {
+    MONTH(R.string.tab_month),
+    WEEK(R.string.view_week),
+    DAY(R.string.view_day),
+}
+
 /** How long DateCtrl can be in the background before the app lock asks again (-1: only after a restart). */
 enum class LockTimeout(@StringRes val label: Int, val millis: Long) {
     IMMEDIATELY(R.string.lock_again_immediately, 0L),
@@ -53,6 +60,8 @@ data class AppSettings(
     val reminders: Boolean = true,
     /** Week numbers next to the month view. */
     val weekNumbers: Boolean = false,
+    /** Month, week or day on the first tab. */
+    val view: CalendarView = CalendarView.MONTH,
     /** App lock: when it asks again after DateCtrl was in the background. */
     val lockTimeout: LockTimeout = LockTimeout.IMMEDIATELY,
     /** "Hide in screenshots": FLAG_SECURE on the app's windows (screenshots, recordings and the Recents preview). */
@@ -69,6 +78,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         val defaultCalendar = longPreferencesKey("default_calendar")
         val reminders = booleanPreferencesKey("reminders")
         val weekNumbers = booleanPreferencesKey("week_numbers")
+        val view = stringPreferencesKey("view")
         val lockTimeout = stringPreferencesKey("lock_timeout")
         val hideScreenshots = booleanPreferencesKey("hide_screenshots")
         val hideRecents = booleanPreferencesKey("hide_recents")
@@ -106,6 +116,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         defaultCalendar = this[K.defaultCalendar] ?: -1L,
         reminders = this[K.reminders] ?: true,
         weekNumbers = this[K.weekNumbers] ?: false,
+        view = enumOr(this[K.view], CalendarView.MONTH),
         lockTimeout = enumOr(this[K.lockTimeout], LockTimeout.IMMEDIATELY),
         hideScreenshots = this[K.hideScreenshots] ?: false,
         hideRecents = this[K.hideRecents] ?: false,
@@ -122,6 +133,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
                 p[K.defaultCalendar] = s.defaultCalendar
                 p[K.reminders] = s.reminders
                 p[K.weekNumbers] = s.weekNumbers
+                p[K.view] = s.view.name
                 p[K.lockTimeout] = s.lockTimeout.name
                 p[K.hideScreenshots] = s.hideScreenshots
                 p[K.hideRecents] = s.hideRecents

@@ -4,6 +4,17 @@ What changed in each DateCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.14.0 (2026-12-23)
+
+Checked on a test phone (Galaxy S9, Android 16) with made-up events: the update from 0.13.4, week and day view in dark and light, with large text, in four languages and turned on its side, adding an event by tapping an hour, and the view being remembered after closing the app. No crash.
+
+### Added
+- **Week and Day view.** Switch between Month, Week and Day at the top of the Month tab; DateCtrl remembers your choice. Events that overlap stand side by side, all-day events are on top, and a line marks the current time. Tap an event to open it, or an empty spot to add one at that hour.
+
+### Changed
+- **The blur behind the tab bar costs far less.** The bar now draws its own copy of what is behind it, only when that changes, instead of through a library that worked on every frame. It looks the same.
+- Rows with a switch show their icon in the same tile as the other rows.
+
 ## v0.13.4 (2026-12-22)
 
 Checked on a spare test phone with made-up events before this release was published.

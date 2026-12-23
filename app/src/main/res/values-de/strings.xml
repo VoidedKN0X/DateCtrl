@@ -373,4 +373,10 @@
         <item quantity="one">%1$d Termin heute</item>
         <item quantity="other">%1$d Termine heute</item>
     </plurals>
+    <string name="view_week">Woche</string>
+    <string name="view_day">Tag</string>
+    <string name="week_n">Woche %1$d</string>
+    <string name="previous_week">Vorherige Woche</string>
+    <string name="next_week">Nächste Woche</string>
+    <string name="new_event_at">Neuer Termin um %1$s</string>
 </resources>

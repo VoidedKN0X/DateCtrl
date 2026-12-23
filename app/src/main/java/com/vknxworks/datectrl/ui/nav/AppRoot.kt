@@ -84,7 +84,7 @@ import com.vknxworks.datectrl.ui.event.EditScreen
 import com.vknxworks.datectrl.ui.event.EventScreen
 import com.vknxworks.datectrl.ui.ics.ExportScreen
 import com.vknxworks.datectrl.ui.ics.ImportScreen
-import com.vknxworks.datectrl.ui.month.MonthScreen
+import com.vknxworks.datectrl.ui.month.CalendarScreen
 import com.vknxworks.datectrl.ui.settings.SettingsScreen
 import java.time.Instant
 import java.time.ZoneId
@@ -218,7 +218,7 @@ private fun PhoneLayout(host: @Composable () -> Unit, showTabs: Boolean, selecte
 @Composable
 private fun AppNavHost(navController: NavHostController) {
     NavHost(navController, startDestination = MonthRoute, modifier = Modifier.islandSource()) {
-        composable<MonthRoute> { Gate { MonthScreen() } }
+        composable<MonthRoute> { Gate { CalendarScreen() } }
         composable<AgendaRoute> { Gate { AgendaScreen() } }
         composable<CalendarsRoute> { Gate { CalendarsScreen() } }
         composable<YouRoute> { YouScreen() }

@@ -55,6 +55,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vknxworks.datectrl.R
 import com.vknxworks.datectrl.container
 import com.vknxworks.datectrl.data.calendar.Instance
+import com.vknxworks.datectrl.data.settings.CalendarView
 import com.vknxworks.datectrl.ui.common.rememberToday
 import com.vknxworks.datectrl.ui.common.asColor
 import com.vknxworks.datectrl.ui.common.dateLong
@@ -87,8 +88,20 @@ import java.time.temporal.ChronoUnit
 private const val PAGES = 2401
 private const val CENTER = 1200
 
+/** The first tab: the month, or a week or a day with its hours. */
 @Composable
-fun MonthScreen() {
+fun CalendarScreen() {
+    val c = LocalContext.current.container
+    val settings by c.settings.settings.collectAsStateWithLifecycle()
+    when (settings.view) {
+        CalendarView.MONTH -> MonthScreen()
+        CalendarView.WEEK -> androidx.compose.runtime.key("week") { TimeScreen(week = true) }
+        CalendarView.DAY -> androidx.compose.runtime.key("day") { TimeScreen(week = false) }
+    }
+}
+
+@Composable
+private fun MonthScreen() {
     val context = LocalContext.current
     val c = context.container
     val nav = LocalNavigator.current
@@ -120,7 +133,8 @@ fun MonthScreen() {
         }
     }
 
-    val dayEvents by produceState(emptyList<Instance>(), selected, version) {
+    // Null until the calendar has answered once: the page doesn't say "nothing" before it knows.
+    val loaded by produceState<List<Instance>?>(null, selected, version) {
         value = c.calendar.instancesForDays(selected, selected)
     }
 
@@ -139,6 +153,7 @@ fun MonthScreen() {
                 },
             )
         }
+        item { ViewSwitch(Modifier.fillMaxWidth().padding(horizontal = Gutter).padding(bottom = 12.dp)) }
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = Gutter), verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.weight(1f)) {
@@ -170,7 +185,10 @@ fun MonthScreen() {
                 CtrlSquareButton(Icons.AutoMirrored.Outlined.KeyboardArrowRight, stringResource(R.string.next_day), onClick = { c.selectedDay.value = selected.plusDays(1) }, size = 40.dp, tint = CtrlColors.Muted)
             }
         }
-        if (dayEvents.isEmpty()) {
+        val dayEvents = loaded
+        if (dayEvents == null) {
+            item { Spacer(Modifier.height(180.dp)) }
+        } else if (dayEvents.isEmpty()) {
             item {
                 MessageView(
                     Icons.Outlined.EventAvailable, stringResource(R.string.no_events_day), null,
