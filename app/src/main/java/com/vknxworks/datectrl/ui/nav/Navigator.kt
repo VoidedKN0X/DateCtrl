@@ -9,6 +9,9 @@ open class Navigator(val nav: NavHostController) {
 
     fun navigate(route: Any) = nav.navigate(route) { launchSingleTop = true }
 
+    /** For what another app hands over: a page of its own, also when one like it (an editor) is open already. */
+    fun open(route: Any) = nav.navigate(route)
+
     open fun back() {
         if (shouldPop(nav.previousBackStackEntry != null, nav.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED)) nav.popBackStack()
     }

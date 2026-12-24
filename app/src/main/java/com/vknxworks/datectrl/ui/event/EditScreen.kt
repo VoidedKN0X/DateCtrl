@@ -84,6 +84,7 @@ import com.vknxworks.datectrl.ui.components.GroupSwitch
 import com.vknxworks.datectrl.ui.components.ScreenTopBar
 import com.vknxworks.datectrl.ui.components.WarningCard
 import com.vknxworks.datectrl.ui.nav.LocalNavigator
+import com.vknxworks.datectrl.ui.nav.rememberEditorPage
 import com.vknxworks.datectrl.ui.theme.CtrlColors
 import com.vknxworks.datectrl.ui.theme.CtrlShapes
 import com.vknxworks.datectrl.ui.theme.Gutter
@@ -113,8 +114,15 @@ fun EditScreen(id: Long, begin: Long, day: Long, prefill: Boolean, onDone: ((Lon
     val context = LocalContext.current
     val c = context.container
     val nav = LocalNavigator.current
-    val done: (Long?) -> Unit = onDone ?: { _ -> nav.back() }
-    val start by produceState<Start>(Start.Loading, id) {
+    val page = rememberEditorPage()
+    val opened = remember(page) { page.keep("opened") { Opened() } }
+    val done: (Long?) -> Unit = { saved ->
+        page.forget()
+        if (onDone != null) onDone(saved) else nav.back()
+    }
+    val start by produceState<Start>(opened.start ?: Start.Loading, id) {
+        // Back from a page that lay on top: go on with what was open.
+        if (opened.start != null) return@produceState
         val settings = c.settings.settings.value
         val calendars = c.calendar.calendarsNow()
         value = if (id >= 0) {
@@ -128,6 +136,7 @@ fun EditScreen(id: Long, begin: Long, day: Long, prefill: Boolean, onDone: ((Lon
             val d = if (day != Long.MIN_VALUE) LocalDate.ofEpochDay(day) else LocalDate.now()
             Start.Ready(null, pre ?: newDraft(settings, calendars, d))
         }
+        opened.start = value as? Start.Ready
     }
     when (val s = start) {
         Start.Loading -> Column(Modifier.fillMaxSize()) {
@@ -140,7 +149,7 @@ fun EditScreen(id: Long, begin: Long, day: Long, prefill: Boolean, onDone: ((Lon
                 done(null)
             }
         }
-        is Start.Ready -> EditForm(s.original, begin, s.draft, done)
+        is Start.Ready -> EditForm(s.original, begin, s.draft, remember(page) { page.keep("form") { Form(s.draft) } }, done)
     }
 }
 
@@ -192,18 +201,28 @@ private fun byDay(d: DayOfWeek) = when (d) {
     DayOfWeek.FRIDAY -> "FR"; DayOfWeek.SATURDAY -> "SA"; DayOfWeek.SUNDAY -> "SU"
 }
 
+/** What an editor page started from and what is filled in; both stay while another page lies on top. */
+private class Opened { var start: Start.Ready? = null }
+
+private class Form(initial: EventDraft) {
+    var draft by mutableStateOf(initial)
+    var repeat by mutableStateOf(Repeat.of(initial.rrule))
+    /** A repeat the custom sheet can show and build again (every N, until, a number of times); null otherwise. */
+    var custom by mutableStateOf(RepeatRules.parse(initial.rrule, initial.z()))
+}
+
 private enum class Picker { START_DATE, START_TIME, END_DATE, END_TIME }
 
 @Composable
-private fun EditForm(original: EventDetail?, begin: Long, initial: EventDraft, done: (Long?) -> Unit) {
+private fun EditForm(original: EventDetail?, begin: Long, initial: EventDraft, form: Form, done: (Long?) -> Unit) {
     val context = LocalContext.current
     val c = context.container
     val scope = rememberCoroutineScope()
     val calendars by c.calendar.calendars.collectAsStateWithLifecycle()
     val writable = calendars.filter { it.writable }
     val originalRepeat = remember { Repeat.of(initial.rrule) }
-    var d by remember { mutableStateOf(initial) }
-    var repeat by remember { mutableStateOf(originalRepeat) }
+    var d by form::draft
+    var repeat by form::repeat
     var picker by remember { mutableStateOf<Picker?>(null) }
     var pickCalendar by remember { mutableStateOf(false) }
     var pickRepeat by remember { mutableStateOf(false) }
@@ -211,8 +230,7 @@ private fun EditForm(original: EventDetail?, begin: Long, initial: EventDraft, d
     var customReminder by remember { mutableStateOf(false) }
     var pickZone by remember { mutableStateOf(false) }
     var editCustom by remember { mutableStateOf(false) }
-    // A repeat the custom sheet can show and build again (every N, until, a number of times); null otherwise.
-    var custom by remember { mutableStateOf(RepeatRules.parse(initial.rrule, initial.z())) }
+    var custom by form::custom
     var askScope by remember { mutableStateOf(false) }
     var askDiscard by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }

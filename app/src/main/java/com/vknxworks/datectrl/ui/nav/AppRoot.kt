@@ -142,19 +142,25 @@ private fun MainScaffold() {
             is Launch.ShowEvent -> navigator.navigate(EventRoute(p.id, p.begin ?: 0L, p.end ?: 0L))
             is Launch.ShowDay -> {
                 c.selectedDay.value = Instant.ofEpochMilli(p.millis).atZone(ZoneId.systemDefault()).toLocalDate()
-                navController.popBackStack(navController.graph.findStartDestination().id, inclusive = false)
-                selectTab(0)
+                if (runCatching { navController.getBackStackEntry<EditRoute>() }.isSuccess) {
+                    // An event is being written: the month goes on top of it, and Back returns to what you typed.
+                    navigator.navigate(MonthRoute)
+                } else {
+                    navController.popBackStack(navController.graph.findStartDestination().id, inclusive = false)
+                    selectTab(0)
+                }
             }
             is Launch.Insert -> {
                 c.prefill = com.vknxworks.datectrl.ui.event.draftFrom(context, p)
-                navigator.navigate(EditRoute(prefill = true))
+                navigator.open(EditRoute(prefill = true))
             }
-            is Launch.Edit -> navigator.navigate(EditRoute(p.id, p.begin ?: 0L))
-            is Launch.Import -> navigator.navigate(ImportRoute(p.uri.toString()))
+            is Launch.Edit -> navigator.open(EditRoute(p.id, p.begin ?: 0L))
+            is Launch.Import -> navigator.open(ImportRoute(p.uri.toString()))
         }
     }
 
-    CompositionLocalProvider(LocalNavigator provides navigator) {
+    val shelf = remember(navController) { EditorShelf() }
+    CompositionLocalProvider(LocalNavigator provides navigator, LocalEditorShelf provides shelf) {
         // One navigation host for both layouts: turning the phone keeps the page you were on.
         val host = remember(navController) { androidx.compose.runtime.movableContentOf { AppNavHost(navController) } }
         BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).pulseGlow(LocalCtrlColors.current.isDark).windowInsetsPadding(sideInsets())) {
