@@ -2,7 +2,6 @@ package com.vknxworks.datectrl.ui.nav
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavBackStackEntry
@@ -12,7 +11,7 @@ class EditorPage {
     private val kept = HashMap<String, Any>()
 
     @Suppress("UNCHECKED_CAST")
-    fun <T : Any> keep(name: String, make: () -> T): T = kept.getOrPut(name) { Snapshot.global { make() } } as T
+    fun <T : Any> keep(name: String, make: () -> T): T = kept.getOrPut(name) { make() } as T
 
     /** Saved or given up: nothing of it stays. */
     fun forget() = kept.clear()
