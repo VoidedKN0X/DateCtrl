@@ -9,7 +9,7 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 Not checked on a phone yet.
 
 ### Fixed
-- **An event you are writing is no longer lost when something else opens.** A reminder, a calendar file or a tap in another app opened its page in place of the form, and what you had typed was gone. Now the form stays under it: close the other page and it's there as you left it.
+- **An event you are writing is no longer lost when something else opens.** A reminder, a calendar file or a tap in another app opened its page in place of the form, and what you had typed was gone. Now the form stays under it: close the other page and it's there as you left it. Locking or closing DateCtrl still forgets it.
 
 ## v0.14.1 (2026-12-24)
 
