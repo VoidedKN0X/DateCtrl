@@ -4,6 +4,13 @@ What changed in each DateCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.14.2 (2026-12-25)
+
+Not checked on a phone yet.
+
+### Fixed
+- **An event you are writing is no longer lost when something else opens.** A reminder, a calendar file or a tap in another app opened its page in place of the form, and what you had typed was gone. Now the form stays under it: close the other page and it's there as you left it.
+
 ## v0.14.1 (2026-12-24)
 
 Checked before this release was published, with test builds on a Samsung Galaxy S9: updating from 0.14.0 with the app lock on, a wrong and the right PIN and a second start, in builds shrunk like the released ones. In a debug build: the page for a lost key, that trying the PIN there doesn't count as a wrong try, and the digits with the phone on its side. The way back in with a fingerprint or by resetting the lock is the same code as in the other apps of the series; it was not tried in this app itself.
