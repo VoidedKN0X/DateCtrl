@@ -341,4 +341,15 @@
     <string name="previous_week">Previous week</string>
     <string name="next_week">Next week</string>
     <string name="new_event_at">New event at %1$s</string>
+    <string name="settings_unreadable">Your settings can\'t be read</string>
+    <string name="settings_unreadable_body">The file with your settings is damaged or empty. Nothing was changed. Until it can be read, the standard settings count, with everything that hides or protects something turned on, and changes to settings aren\'t saved.</string>
+    <string name="settings_unreadable_try_again">Try again</string>
+    <string name="settings_unreadable_start_over">Start over</string>
+    <string name="settings_unreadable_still">The settings still can\'t be read.</string>
+    <string name="settings_unreadable_sure">Start over with the standard settings?</string>
+    <string name="settings_unreadable_sure_body">Your own settings have to be made again. Options such as \"Hide in screenshots\" will be off. The damaged file is kept.</string>
+    <string name="settings_unreadable_back">Back</string>
+    <string name="settings_unreadable_failed">That didn\'t work.</string>
+    <string name="settings_not_saved">That couldn\'t be saved. Nothing was changed.</string>
+    <string name="lock_erase_failed">The app lock is still on: something couldn\'t be deleted. Try again, or clear DateCtrl\'s storage in Android\'s settings.</string>
 </resources>

@@ -10,6 +10,9 @@ Not checked on a phone yet.
 
 ### Fixed
 - **An event you are writing is no longer lost when something else opens.** A reminder, a calendar file or a tap in another app opened its page in place of the form, and what you had typed was gone. Now the form stays under it: close the other page and it's there as you left it. Locking or closing DateCtrl still forgets it.
+- **A damaged file can no longer turn the app lock off.** Android reads such a file as empty, and DateCtrl then took it for "no PIN was ever set". The lock now has a second copy. If neither can be read, DateCtrl stays locked and offers the reset with the phone's own screen lock.
+- **Settings that can't be read are no longer taken for the standard ones.** DateCtrl says so, keeps the file, and lets you try again or start over. Until then "Hide in screenshots" and "Hide in recent apps" count as on, and event reminders keep coming.
+- When a settings file can't be restored, DateCtrl says so. It said "restored" either way.
 
 ## v0.14.1 (2026-12-24)
 

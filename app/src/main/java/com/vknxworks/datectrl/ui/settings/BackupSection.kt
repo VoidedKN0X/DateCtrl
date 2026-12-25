@@ -52,9 +52,10 @@ fun BackupGroup() {
 
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
-        val text = SettingsBackups.export(SettingsBackups.from(c.settings.settings.value, BuildConfig.VERSION_NAME, OffsetDateTime.now().toString()))
         scope.launch {
             val ok = runCatching {
+                val saved = c.settings.saved() ?: error("can't be read")
+                val text = SettingsBackups.export(SettingsBackups.from(saved, BuildConfig.VERSION_NAME, OffsetDateTime.now().toString()))
                 withContext(Dispatchers.IO) {
                     context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray(Charsets.UTF_8)) } ?: error("no stream")
                 }
@@ -81,7 +82,12 @@ fun BackupGroup() {
             stringResource(R.string.backup_save),
             stringResource(R.string.backup_save_sub),
             icon = Icons.Outlined.FileDownload,
-            onClick = { AppLock.expectReturn(); save.launch("datectrl-settings-${LocalDate.now()}.json") },
+            onClick = {
+                scope.launch {
+                    if (c.settings.saved() == null) toast(R.string.settings_unreadable)
+                    else { AppLock.expectReturn(); save.launch("datectrl-settings-${LocalDate.now()}.json") }
+                }
+            },
         )
         GroupRow(
             stringResource(R.string.backup_restore),
@@ -100,8 +106,7 @@ fun BackupGroup() {
                 TextButton(onClick = {
                     pending = null
                     scope.launch {
-                        c.settings.update { SettingsBackups.apply(b, it) }
-                        toast(R.string.backup_restored)
+                        toast(if (c.settings.update { SettingsBackups.apply(b, it) }) R.string.backup_restored else R.string.settings_not_saved)
                     }
                 }) { Text(stringResource(R.string.backup_restore_confirm)) }
             },

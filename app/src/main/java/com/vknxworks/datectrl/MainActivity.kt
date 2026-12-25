@@ -94,7 +94,10 @@ fun CtrlWindow(activity: ComponentActivity, onSettingsShown: () -> Unit = {}, co
     // misuse accessibility (real screen readers still work). The rest of the app is unaffected.
     SensitiveWindowEffect(enabled = lockCovering(c.vault), sensitiveData = true)
     DateCtrlTheme(dark) {
-        AppLockGate { content() }
+        AppLockGate {
+            content()
+            com.vknxworks.datectrl.ui.components.SettingsNotice(c.settings.safe)
+        }
     }
 }
 

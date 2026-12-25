@@ -615,6 +615,12 @@ private fun PinLockScreen() {
             }
         }
     }
+    fun forgetAll() {
+        scope.launch {
+            // Not all of it could be deleted or saved: the lock stays on, and it can be done again.
+            if (runCatching { c.forgetEverything() }.isFailure) message = context.getString(R.string.lock_erase_failed)
+        }
+    }
     if (forgetting) {
         CtrlAlertDialog(
             onDismissRequest = { forgetting = false },
@@ -629,11 +635,11 @@ private fun PinLockScreen() {
                     val a = activity
                     if (!AppLock.screenLockSet(context)) {
                         // No screen lock on the phone to confirm with: reset as before.
-                        scope.launch { c.forgetEverything() }
+                        forgetAll()
                     } else if (a != null && !a.isFinishing && !a.isDestroyed) {
                         // Only the phone's owner may reset it: confirm with the phone's own screen lock first.
                         AppLock.screenLockAuthenticate(a, onCancel = {}) { error ->
-                            if (error == null) scope.launch { c.forgetEverything() } else message = error
+                            if (error == null) forgetAll() else message = error
                         }
                     }
                 }) { Text(stringResource(R.string.lock_forgot_confirm), color = CtrlColors.Error) }

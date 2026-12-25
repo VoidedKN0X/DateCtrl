@@ -6,7 +6,6 @@ import com.vknxworks.datectrl.data.calendar.EventDraft
 import com.vknxworks.datectrl.data.calendar.IcsStore
 import com.vknxworks.datectrl.data.files.SharedFiles
 import com.vknxworks.datectrl.data.lock.LockVault
-import com.vknxworks.datectrl.data.settings.AppSettings
 import com.vknxworks.datectrl.data.settings.SettingsRepository
 import com.vknxworks.datectrl.ui.lock.AppLock
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -65,7 +64,8 @@ class AppContainer(val context: Context) {
      * and account shares them), so they are left alone; DateCtrl's own settings are reset and the lock turned off.
      */
     suspend fun forgetEverything() {
-        settings.update { AppSettings() }
+        // Throws when something is left: the lock stays on then, and it can be done again.
+        settings.safe.wipe()
         vault.disable()
         AppLock.markUnlocked()
     }

@@ -5,23 +5,20 @@ import androidx.annotation.StringRes
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
-import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.vknxworks.datectrl.R
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.io.File
 import java.io.IOException
 
-val Context.appDataStore: DataStore<Preferences> by preferencesDataStore(name = "datectrl")
+private val Context.appDataStore: DataStore<Preferences> by preferencesDataStore(name = "datectrl")
 
 /** The first day of the week in the month view. */
 enum class WeekStart(@StringRes val label: Int) {
@@ -84,26 +81,29 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         val hideRecents = booleanPreferencesKey("hide_recents")
     }
 
-    private val prefs: Flow<Preferences> = context.appDataStore.data.catch { e ->
-        if (e is IOException) emit(emptyPreferences()) else throw e
+    /** The settings file. While it can't be read: hidden in screenshots and recent apps, and event reminders on. */
+    val safe = SafePrefs(context.appDataStore, File(context.filesDir, "datastore/datectrl.preferences_pb")) {
+        it[K.hideScreenshots] = true
+        it[K.hideRecents] = true
+        it[K.reminders] = true
     }
 
-    private val current = MutableStateFlow(AppSettings())
+    private val current = MutableStateFlow(safe.cautious.toSettings())
     private val read = MutableStateFlow(false)
 
-    /** The settings; the defaults until the saved ones have been read (see [loaded]). */
+    /** The settings; careful ones until the saved ones have been read (see [loaded]), and while they can't be. */
     val settings: StateFlow<AppSettings> = current
 
     /**
-     * True once the saved settings have been read from storage. Always set after [settings] got its first
+     * True once the saved settings have been read from storage, or couldn't be. Always set after [settings] got its first
      * saved value, so whoever sees `true` here also sees the saved settings.
      */
     val loaded: StateFlow<Boolean> = read
 
     init {
         scope.launch {
-            prefs.map { it.toSettings() }.collect { s ->
-                current.value = s
+            safe.dataOrCautious.collect { p ->
+                current.value = p.toSettings()
                 read.value = true
             }
         }
@@ -122,10 +122,16 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         hideRecents = this[K.hideRecents] ?: false,
     )
 
-    /** Saves a change. If the phone's storage fails, the change is dropped instead of closing the app. */
-    suspend fun update(transform: (AppSettings) -> AppSettings) {
+    /** The saved settings, or null while they can't be read. */
+    suspend fun saved(): AppSettings? = safe.dataOrCautious.first().takeIf { it !== safe.cautious }?.toSettings()
+
+    /** "Event reminders", also when nothing else of the app runs. */
+    suspend fun reminders(): Boolean = safe.dataOrCautious.first().toSettings().reminders
+
+    /** Saves a change. False when the phone's storage fails or the settings can't be read: they stay as they were. */
+    suspend fun update(transform: (AppSettings) -> AppSettings): Boolean {
         try {
-            context.appDataStore.edit { p ->
+            safe.edit { p ->
                 val s = transform(p.toSettings())
                 p[K.weekStart] = s.weekStart.name
                 p[K.defaultReminder] = s.defaultReminder
@@ -138,8 +144,9 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
                 p[K.hideScreenshots] = s.hideScreenshots
                 p[K.hideRecents] = s.hideRecents
             }
+            return true
         } catch (e: IOException) {
-            // Nothing to do: the settings stay as they were.
+            return false
         }
     }
 }

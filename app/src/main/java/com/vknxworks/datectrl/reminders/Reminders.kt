@@ -15,11 +15,9 @@ import android.provider.CalendarContract.CalendarAlerts
 import androidx.core.content.ContextCompat
 import com.vknxworks.datectrl.MainActivity
 import com.vknxworks.datectrl.R
-import com.vknxworks.datectrl.data.settings.appDataStore
+import com.vknxworks.datectrl.container
 import com.vknxworks.datectrl.ui.common.timeRange
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import androidx.datastore.preferences.core.booleanPreferencesKey
 
 /**
  * Android's calendar storage keeps track of reminders and broadcasts EVENT_REMINDER when one is due; the
@@ -115,7 +113,7 @@ object Reminders {
 
     /** "Event reminders" in Settings; read straight from the settings file (the app may not be running). */
     internal fun enabled(context: Context): Boolean = runCatching {
-        runBlocking { context.appDataStore.data.first()[booleanPreferencesKey("reminders")] ?: true }
+        runBlocking { context.container.settings.reminders() }
     }.getOrDefault(true)
 
     fun createChannel(context: Context) {
