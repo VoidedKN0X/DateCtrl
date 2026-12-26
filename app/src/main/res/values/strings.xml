@@ -350,6 +350,7 @@
     <string name="settings_unreadable_sure_body">Your own settings have to be made again. Options such as \"Hide in screenshots\" will be off. The damaged file is kept.</string>
     <string name="settings_unreadable_back">Back</string>
     <string name="settings_unreadable_failed">That didn\'t work.</string>
+    <string name="setting_not_saved">Not saved: your phone\'s storage may be full.</string>
     <string name="settings_not_saved">That couldn\'t be saved. Nothing was changed.</string>
-    <string name="lock_erase_failed">The app lock is still on: something couldn\'t be deleted. Try again, or clear DateCtrl\'s storage in Android\'s settings.</string>
+    <string name="lock_erase_failed">The app lock is still on: not everything could be deleted. Try again.</string>
 </resources>

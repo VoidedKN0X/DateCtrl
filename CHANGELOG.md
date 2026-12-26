@@ -4,6 +4,15 @@ What changed in each DateCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.14.3 (2026-12-26)
+
+Not checked on a phone yet.
+
+### Fixed
+- **Turning on fingerprint unlock asks for your app PIN first.** Before, somebody who got hold of the unlocked phone and could add a fingerprint to it could keep a way into DateCtrl.
+- A setting that can't be saved, for example on a full phone, says so. The switch only jumped back.
+- The PIN page keeps its place when a long message under the dots goes away. While a PIN is being saved the page says so, and Cancel and Back wait for it.
+
 ## v0.14.2 (2026-12-26)
 
 Checked before this release was published, on a Samsung Galaxy S9, with a test copy shrunk like the released one and a made-up calendar. By tapping: typing the PIN after updating from 0.14.1, turning the app lock off and on again, "Try again" and "Start over" when the settings can't be read, and "Forgot PIN?" to the end, after which the events were still there and the lock was off. An event being written stayed as it was while another event, a day, another event's form and a calendar file opened over it. Those were opened with test commands, and so were the damaged files. Not seen on a phone: a lock that can't be saved because the phone is full, a lock with both copies damaged, a reminder arriving while the settings can't be read, and restoring a settings file. Those parts were only read or tested automatically.

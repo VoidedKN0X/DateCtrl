@@ -97,6 +97,7 @@ fun CtrlWindow(activity: ComponentActivity, onSettingsShown: () -> Unit = {}, co
         AppLockGate {
             content()
             com.vknxworks.datectrl.ui.components.SettingsNotice(c.settings.safe)
+            com.vknxworks.datectrl.ui.components.NotSavedNotice(c.settings.notSaved)
         }
     }
 }

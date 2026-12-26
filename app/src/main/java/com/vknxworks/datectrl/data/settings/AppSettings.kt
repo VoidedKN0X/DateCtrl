@@ -12,6 +12,9 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.vknxworks.datectrl.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -128,8 +131,13 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
     /** "Event reminders", also when nothing else of the app runs. */
     suspend fun reminders(): Boolean = safe.dataOrCautious.first().toSettings().reminders
 
+    private val _notSaved = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    /** A change that couldn't be saved although the settings can be read: the app says so ([com.vknxworks.datectrl.ui.components.NotSavedNotice]). */
+    val notSaved: SharedFlow<Unit> = _notSaved
+
     /** Saves a change. False when the phone's storage fails or the settings can't be read: they stay as they were. */
-    suspend fun update(transform: (AppSettings) -> AppSettings): Boolean {
+    suspend fun update(quiet: Boolean = false, transform: (AppSettings) -> AppSettings): Boolean {
         try {
             safe.edit { p ->
                 val s = transform(p.toSettings())
@@ -146,6 +154,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
             }
             return true
         } catch (e: IOException) {
+            if (!quiet && !safe.unreadable.value) _notSaved.tryEmit(Unit)
             return false
         }
     }

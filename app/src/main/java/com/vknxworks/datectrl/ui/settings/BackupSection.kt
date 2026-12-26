@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import com.vknxworks.datectrl.BuildConfig
 import com.vknxworks.datectrl.R
 import com.vknxworks.datectrl.container
+import com.vknxworks.datectrl.data.ChosenFile
 import com.vknxworks.datectrl.data.settings.BackupFormatException
 import com.vknxworks.datectrl.data.settings.SettingsBackup
 import com.vknxworks.datectrl.data.settings.SettingsBackups
@@ -60,6 +61,7 @@ fun BackupGroup() {
                     context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray(Charsets.UTF_8)) } ?: error("no stream")
                 }
             }.isSuccess
+            if (!ok) withContext(Dispatchers.IO) { ChosenFile.deleteIfEmpty(context.contentResolver, uri) }
             toast(if (ok) R.string.backup_saved else R.string.backup_save_failed)
         }
     }
@@ -106,7 +108,7 @@ fun BackupGroup() {
                 TextButton(onClick = {
                     pending = null
                     scope.launch {
-                        toast(if (c.settings.update { SettingsBackups.apply(b, it) }) R.string.backup_restored else R.string.settings_not_saved)
+                        toast(if (c.settings.update(quiet = true) { SettingsBackups.apply(b, it) }) R.string.backup_restored else R.string.settings_not_saved)
                     }
                 }) { Text(stringResource(R.string.backup_restore_confirm)) }
             },

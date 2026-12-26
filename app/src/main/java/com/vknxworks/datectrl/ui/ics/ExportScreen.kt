@@ -41,6 +41,7 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vknxworks.datectrl.R
 import com.vknxworks.datectrl.container
+import com.vknxworks.datectrl.data.ChosenFile
 import com.vknxworks.datectrl.data.ics.IcsEvent
 import com.vknxworks.datectrl.data.ics.IcsWriter
 import com.vknxworks.datectrl.ui.common.dateMedium
@@ -96,8 +97,9 @@ fun ExportScreen(initialCalendar: Long) {
         c.appScope.launch {
             val ok = withContext(Dispatchers.IO) {
                 runCatching {
-                    context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(IcsWriter.write(events).toByteArray(Charsets.UTF_8)) } != null
-                }.getOrDefault(false)
+                    val text = IcsWriter.write(events)
+                    context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray(Charsets.UTF_8)) } != null
+                }.getOrDefault(false).also { ok -> if (!ok) ChosenFile.deleteIfEmpty(context.contentResolver, uri) }
             }
             busy = false
             if (ok) done = events.size else Toast.makeText(context, context.getString(R.string.export_failed), Toast.LENGTH_SHORT).show()
