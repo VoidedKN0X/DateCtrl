@@ -42,6 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vknxworks.datectrl.R
 import com.vknxworks.datectrl.container
 import com.vknxworks.datectrl.data.ChosenFile
+import com.vknxworks.datectrl.data.calendar.IcsStore
 import com.vknxworks.datectrl.data.ics.IcsEvent
 import com.vknxworks.datectrl.data.ics.IcsWriter
 import com.vknxworks.datectrl.ui.common.dateMedium
@@ -64,6 +65,17 @@ import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
 
+/** The events of [calendarId], or only those from the day [from] up to and including [to] (epoch days). */
+private suspend fun IcsStore.exportDays(calendarId: Long, from: Long?, to: Long?): List<IcsEvent> {
+    if (from == null || to == null) return exportCalendar(calendarId, null, null)
+    val zone = ZoneId.systemDefault()
+    return exportCalendar(
+        calendarId,
+        LocalDate.ofEpochDay(from).atStartOfDay(zone).toInstant().toEpochMilli(),
+        LocalDate.ofEpochDay(to).plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli(),
+    )
+}
+
 /** Saves a calendar, or the part of it in a date range, as an .ics file where you choose. */
 @Composable
 fun ExportScreen(initialCalendar: Long) {
@@ -80,23 +92,32 @@ fun ExportScreen(initialCalendar: Long) {
     var busy by remember { mutableStateOf(false) }
     var done by remember { mutableStateOf<Int?>(null) }
     var pending by remember { mutableStateOf<List<IcsEvent>?>(null) }
+    // The calendar, first and last day the file page was opened for (no days: everything). Kept when Android ends the app behind that page: the events are read again then.
+    var asked by rememberSaveable { mutableStateOf<LongArray?>(null) }
 
     LaunchedEffect(calendars) {
+        // Still being read: the chosen one stays.
+        if (calendars.isEmpty()) return@LaunchedEffect
         if (calendars.none { it.id == calendarId }) calendarId = (calendars.firstOrNull { it.visible } ?: calendars.firstOrNull())?.id ?: -1L
     }
     val cal = calendars.firstOrNull { it.id == calendarId }
     val valid = !ranged || to >= from
 
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/calendar")) { uri ->
-        val events = pending
+        val known = pending
+        val what = asked
         pending = null
-        if (uri == null || events == null) {
+        asked = null
+        if (uri == null) {
             busy = false
             return@rememberLauncherForActivityResult
         }
+        busy = true
         c.appScope.launch {
+            val events = known ?: what?.let { runCatching { c.ics.exportDays(it[0], it.getOrNull(1), it.getOrNull(2)) }.getOrNull() }.orEmpty()
             val ok = withContext(Dispatchers.IO) {
                 runCatching {
+                    if (events.isEmpty()) error("no events")
                     val text = IcsWriter.write(events)
                     context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray(Charsets.UTF_8)) } != null
                 }.getOrDefault(false).also { ok -> if (!ok) ChosenFile.deleteIfEmpty(context.contentResolver, uri) }
@@ -149,17 +170,9 @@ fun ExportScreen(initialCalendar: Long) {
                         val target = cal ?: return@CtrlButton
                         busy = true
                         scope.launch {
-                            val zone = ZoneId.systemDefault()
+                            val what = if (ranged) longArrayOf(target.id, from, to) else longArrayOf(target.id)
                             val events = runCatching {
-                                if (ranged) {
-                                    c.ics.exportCalendar(
-                                        target.id,
-                                        LocalDate.ofEpochDay(from).atStartOfDay(zone).toInstant().toEpochMilli(),
-                                        LocalDate.ofEpochDay(to).plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli(),
-                                    )
-                                } else {
-                                    c.ics.exportCalendar(target.id, null, null)
-                                }
+                                c.ics.exportDays(what[0], what.getOrNull(1), what.getOrNull(2))
                             }.getOrNull()
                             when {
                                 events == null -> {
@@ -172,10 +185,12 @@ fun ExportScreen(initialCalendar: Long) {
                                 }
                                 else -> {
                                     pending = events
+                                    asked = what
                                     AppLock.expectReturn()
                                     val ok = runCatching { saver.launch(fileName(target.name)) }.isSuccess
                                     if (!ok) {
                                         pending = null
+                                        asked = null
                                         busy = false
                                         Toast.makeText(context, context.getString(R.string.no_app), Toast.LENGTH_SHORT).show()
                                     }

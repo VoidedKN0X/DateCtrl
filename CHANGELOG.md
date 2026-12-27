@@ -4,6 +4,13 @@ What changed in each DateCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.14.4 (2026-12-27)
+
+Not checked on a phone yet.
+
+### Fixed
+- **A calendar you export is saved also when Android ends DateCtrl behind its file page**, which it does when memory is short. That left an empty file and no message. The calendar you chose stays chosen too.
+
 ## v0.14.3 (2026-12-26)
 
 Checked before this release was published, on a Samsung Galaxy S9 with a made-up calendar, without a crash of DateCtrl. **With a test copy shrunk like the released one:** updating from 0.14.2 with a PIN, with the events still there; a new event, also after a restart; a wrong PIN and then the right one; the PIN page on its side in English, German and Dutch, also with larger text and with the phone turned while typing; "Cancel" and Back while the lock is being turned off and on; and Settings, light and dark, with normal and larger text. **With a test build:** a setting while DateCtrl's folder can't be written, which says so and works again afterwards; and turning on fingerprint unlock with a stand-in for the finger: it stayed off after a wrong PIN, went on after the right PIN and the finger, and opened DateCtrl at the next start. **Not tried:** a real fingerprint, a phone that is really full, and reminders in this version.
