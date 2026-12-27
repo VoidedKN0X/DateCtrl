@@ -119,8 +119,8 @@ fun ExportScreen(initialCalendar: Long) {
                 runCatching {
                     if (events.isEmpty()) error("no events")
                     val text = IcsWriter.write(events)
-                    context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray(Charsets.UTF_8)) } != null
-                }.getOrDefault(false).also { ok -> if (!ok) ChosenFile.deleteIfEmpty(context.contentResolver, uri) }
+                    ChosenFile.write(context.contentResolver, uri) { it.write(text.toByteArray(Charsets.UTF_8)) }
+                }.isSuccess.also { ok -> if (!ok) ChosenFile.deleteIfEmpty(context.contentResolver, uri) }
             }
             busy = false
             if (ok) done = events.size else Toast.makeText(context, context.getString(R.string.export_failed), Toast.LENGTH_SHORT).show()

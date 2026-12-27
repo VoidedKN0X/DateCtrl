@@ -10,6 +10,7 @@ Not checked on a phone yet.
 
 ### Fixed
 - **A calendar you export is saved also when Android ends DateCtrl behind its file page**, which it does when memory is short. That left an empty file and no message. The calendar you chose stays chosen too.
+- An export or settings file that breaks off halfway no longer leaves half a file behind.
 
 ## v0.14.3 (2026-12-26)
 
