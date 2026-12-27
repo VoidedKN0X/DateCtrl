@@ -6,7 +6,7 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 
 ## v0.14.4 (2026-12-27)
 
-Not checked on a phone yet.
+Checked before this release was published, on a Samsung Galaxy S9, with a test copy shrunk like the released one, a made-up calendar, and without a crash of DateCtrl: updating from 0.14.3 with a PIN, with the events still there. The second of two calendars, whole and only a date range: written whole, and the same when Android ended DateCtrl behind its file page and the PIN was asked in between; an event outside the range wasn't in it. A range without events says so. When a made-up storage app refused to be written, DateCtrl said so and left no file behind, and an older calendar or settings file picked there stayed as it was. **Not tried:** a file that breaks off halfway, repeating events, a real fingerprint, and a phone that is really full.
 
 ### Fixed
 - **A calendar you export is saved also when Android ends DateCtrl behind its file page**, which it does when memory is short. That left an empty file and no message. The calendar you chose stays chosen too.
