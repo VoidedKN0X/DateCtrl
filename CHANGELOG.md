@@ -8,6 +8,7 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 
 ### Fixed
 - **With large text or the phone on its side, a question uses more of the screen and scrolls as a whole,** so that a long one can be read to its end. Buttons that don't fit beside each other stand under each other.
+- **With the phone on its side, what you type in the search field under "Agenda" stays in sight.** It stood behind the keyboard. The title makes room for it while the keyboard is open.
 - **With the phone on its side, the panel for adding an event quickly and the one for repeating it your own way scroll to their last button.**
 - With the phone on its side, a time is typed instead of set on a clock, which didn't fit the screen.
 - With the phone on its side, a date in the last weeks of a month can be picked: the calendar scrolls. Those weeks lay under the buttons.
