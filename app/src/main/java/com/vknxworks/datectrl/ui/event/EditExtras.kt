@@ -87,7 +87,7 @@ fun RepeatSheet(initial: RepeatRule, start: LocalDate, onDismiss: () -> Unit, on
 
     CtrlBottomSheet(onDismissRequest = onDismiss) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 24.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(stringResource(R.string.repeat_custom_title), style = MaterialTheme.typography.titleLarge)

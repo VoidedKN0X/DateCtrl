@@ -301,7 +301,7 @@ private fun EditForm(original: EventDetail?, begin: Long, initial: EventDraft, f
                 CtrlSquareButton(Icons.Outlined.Check, stringResource(R.string.save), onClick = ::trySave, tint = CtrlColors.AccentText, enabled = valid && !saving)
             },
         )
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().navigationBarsPadding().padding(bottom = 24.dp)) {
+        Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
             CtrlTextField(
                 value = d.title,
                 onValueChange = { d = d.copy(title = it.take(500)) },

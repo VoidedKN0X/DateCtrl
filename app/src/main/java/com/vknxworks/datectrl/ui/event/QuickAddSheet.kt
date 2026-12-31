@@ -80,7 +80,7 @@ fun QuickAddSheet(onDismiss: () -> Unit, day: LocalDate? = null) {
 
     CtrlBottomSheet(onDismissRequest = onDismiss) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 24.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(stringResource(R.string.quick_add), style = MaterialTheme.typography.titleLarge)
