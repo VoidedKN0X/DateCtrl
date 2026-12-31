@@ -14,7 +14,7 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 - With large text, the date and the time of an event stand under their name instead of squeezing it.
 - The question about settings that can't be read looks like the other questions.
 - With large text, titles get more lines instead of ending in dots.
-- **A question with a field stays above the keyboard.** With the keyboard open, its buttons were behind it, with large text and with the phone on its side.
+- **While you type in a question, the field stays in sight and the buttons come right after it.** Before, they were behind the keyboard, with large text and with the phone on its side.
 - While a list is open at the bottom of the screen, the letters of the status bar follow a change between light and dark.
 - **While you type on a page, the field stays above the keyboard.** Before, a field low on the page of an event was behind it, so you typed without seeing it. The panel for a repeat of your own opens to its full height at once, so that its fields stay in sight too.
 
