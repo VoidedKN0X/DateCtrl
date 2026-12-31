@@ -23,10 +23,10 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.EventBusy
-import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Title
@@ -38,8 +38,10 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimeInput
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerDefaults
+import androidx.compose.material3.TimePickerLayoutType
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
@@ -88,7 +90,6 @@ import com.vknxworks.datectrl.ui.nav.rememberEditorPage
 import com.vknxworks.datectrl.ui.theme.CtrlColors
 import com.vknxworks.datectrl.ui.theme.CtrlShapes
 import com.vknxworks.datectrl.ui.theme.Gutter
-import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -97,6 +98,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
+import kotlinx.coroutines.launch
 
 private sealed interface Start {
     data object Loading : Start
@@ -520,7 +522,7 @@ private fun DateTimeRow(context: Context, label: String, millis: Long, ok: Boole
     GroupRow(
         label,
         titleColor = if (ok) CtrlColors.Text else CtrlColors.Error,
-        trailing = {
+        wordButton = true, trailing = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = onDate) { Text(dateMedium(ldt(millis, zone).toLocalDate()), color = CtrlColors.Text) }
                 TextButton(onClick = onTime) { Text(timeText(context, millis, zone), color = CtrlColors.AccentText) }
@@ -627,6 +629,8 @@ internal fun DateDialog(initial: LocalDate, onDismiss: () -> Unit, onPick: (Loca
     ) {
         DatePicker(
             state,
+            // On a phone on its side the last weeks lay under the buttons.
+            Modifier.verticalScroll(rememberScrollState()),
             colors = DatePickerDefaults.colors(
                 containerColor = CtrlColors.Surface,
                 selectedDayContainerColor = CtrlColors.Accent,
@@ -654,24 +658,24 @@ private fun TimeDialog(initial: LocalTime, onDismiss: () -> Unit, onPick: (Local
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = CtrlColors.Text) } },
         text = {
-            TimePicker(
-                state = state,
-                colors = TimePickerDefaults.colors(
-                    clockDialColor = CtrlColors.Background,
-                    selectorColor = CtrlColors.Accent,
-                    containerColor = CtrlColors.Surface,
-                    clockDialSelectedContentColor = CtrlColors.OnAccent,
-                    clockDialUnselectedContentColor = CtrlColors.Text,
-                    periodSelectorSelectedContainerColor = CtrlColors.Accent,
-                    periodSelectorSelectedContentColor = CtrlColors.OnAccent,
-                    periodSelectorUnselectedContentColor = CtrlColors.Text,
-                    periodSelectorBorderColor = CtrlColors.ControlOutline,
-                    timeSelectorSelectedContainerColor = CtrlColors.Accent,
-                    timeSelectorSelectedContentColor = CtrlColors.OnAccent,
-                    timeSelectorUnselectedContainerColor = CtrlColors.Background,
-                    timeSelectorUnselectedContentColor = CtrlColors.Text,
-                ),
+            val colors = TimePickerDefaults.colors(
+                clockDialColor = CtrlColors.Background,
+                selectorColor = CtrlColors.Accent,
+                containerColor = CtrlColors.Surface,
+                clockDialSelectedContentColor = CtrlColors.OnAccent,
+                clockDialUnselectedContentColor = CtrlColors.Text,
+                periodSelectorSelectedContainerColor = CtrlColors.Accent,
+                periodSelectorSelectedContentColor = CtrlColors.OnAccent,
+                periodSelectorUnselectedContentColor = CtrlColors.Text,
+                periodSelectorBorderColor = CtrlColors.ControlOutline,
+                timeSelectorSelectedContainerColor = CtrlColors.Accent,
+                timeSelectorSelectedContentColor = CtrlColors.OnAccent,
+                timeSelectorUnselectedContainerColor = CtrlColors.Background,
+                timeSelectorUnselectedContentColor = CtrlColors.Text,
             )
+            // A clock doesn't fit a low window (a phone on its side), and a swipe on it turns its hand instead of the page: there the time is typed.
+            val low = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height.toDp() } < 480.dp
+            if (low) TimeInput(state, colors = colors) else TimePicker(state, colors = colors, layoutType = TimePickerLayoutType.Vertical)
         },
     )
 }

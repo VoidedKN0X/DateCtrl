@@ -4,6 +4,19 @@ What changed in each DateCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.14.5 (2026-12-31)
+
+### Fixed
+- **With large text or the phone on its side, a question uses more of the screen and scrolls as a whole,** so that a long one can be read to its end. Buttons that don't fit beside each other stand under each other.
+- **With the phone on its side, the panel for adding an event quickly and the one for repeating it your own way scroll to their last button.**
+- With the phone on its side, a time is typed instead of set on a clock, which didn't fit the screen.
+- With the phone on its side, a date in the last weeks of a month can be picked: the calendar scrolls. Those weeks lay under the buttons.
+- With large text, the date and the time of an event stand under their name instead of squeezing it.
+- The question about settings that can't be read looks like the other questions.
+- With large text, titles get more lines instead of ending in dots.
+- **A question with a field stays above the keyboard.** With the keyboard open, its buttons were behind it, with large text and with the phone on its side.
+- While a list is open at the bottom of the screen, the letters of the status bar follow a change between light and dark.
+
 ## v0.14.4 (2026-12-27)
 
 Checked before this release was published, on a Samsung Galaxy S9, with a test copy shrunk like the released one, a made-up calendar, and without a crash of DateCtrl: updating from 0.14.3 with a PIN, with the events still there. The second of two calendars, whole and only a date range: written whole, and the same when Android ended DateCtrl behind its file page and the PIN was asked in between; an event outside the range wasn't in it. A range without events says so. When a made-up storage app refused to be written, DateCtrl said so and left no file behind, and an older calendar or settings file picked there stayed as it was. **Not tried:** a file that breaks off halfway, repeating events, a real fingerprint, and a phone that is really full.
