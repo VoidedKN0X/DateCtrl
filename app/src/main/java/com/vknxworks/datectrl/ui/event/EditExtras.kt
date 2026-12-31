@@ -16,10 +16,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,6 +67,7 @@ private enum class EndKind { NEVER, UNTIL, COUNT }
  * Builds a repeat: every N days, weeks, months or years, ending never, on a date or after a number of times.
  * Weekly repeats fall on the start day's weekday, monthly ones on its day of the month.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RepeatSheet(initial: RepeatRule, start: LocalDate, onDismiss: () -> Unit, onDone: (RepeatRule) -> Unit) {
     var freq by remember { mutableStateOf(initial.freq) }
@@ -85,7 +88,7 @@ fun RepeatSheet(initial: RepeatRule, start: LocalDate, onDismiss: () -> Unit, on
         else -> null
     }
 
-    CtrlBottomSheet(onDismissRequest = onDismiss) {
+    CtrlBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
             Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 24.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

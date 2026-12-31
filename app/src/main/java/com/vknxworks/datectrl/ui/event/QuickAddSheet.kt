@@ -13,10 +13,12 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,6 +58,7 @@ import java.time.ZoneId
  * sentence is read on the phone only ([QuickAdd]). A sentence without a day goes on [day] (the selected day),
  * or today.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QuickAddSheet(onDismiss: () -> Unit, day: LocalDate? = null) {
     val context = LocalContext.current
@@ -78,7 +81,7 @@ fun QuickAddSheet(onDismiss: () -> Unit, day: LocalDate? = null) {
         nav.navigate(EditRoute(prefill = true))
     }
 
-    CtrlBottomSheet(onDismissRequest = onDismiss) {
+    CtrlBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
             Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 24.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
