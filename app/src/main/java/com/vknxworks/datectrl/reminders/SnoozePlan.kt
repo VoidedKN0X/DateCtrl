@@ -58,6 +58,9 @@ internal object SnoozePlan {
     fun overflow(entries: List<Entry>, max: Int = MAX_ENTRIES): List<Entry> =
         if (entries.size <= max) emptyList() else entries.sortedBy { it.at }.take(entries.size - max)
 
+    /** The calendar couldn't be read at [at]: how long to wait from [now]. Twice as long each time, at most a quarter of an hour. */
+    fun readAgainIn(at: Long, now: Long): Long = (now - at).coerceIn(1_000L, 900_000L)
+
     enum class Alarm { EXACT, INEXACT }
 
     /** An exact alarm when Android allows one (USE_EXACT_ALARM); otherwise the inexact one DateCtrl used before. */

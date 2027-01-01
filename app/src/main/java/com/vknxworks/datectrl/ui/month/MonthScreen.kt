@@ -1,4 +1,7 @@
 package com.vknxworks.datectrl.ui.month
+import androidx.compose.runtime.mutableStateMapOf
+import com.vknxworks.datectrl.ui.common.CalendarUnreadable
+import com.vknxworks.datectrl.ui.common.rememberCalendarRead
 import androidx.compose.runtime.mutableStateOf
 
 import androidx.compose.foundation.background
@@ -36,7 +39,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -54,7 +56,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vknxworks.datectrl.R
 import com.vknxworks.datectrl.container
-import com.vknxworks.datectrl.data.calendar.Instance
 import com.vknxworks.datectrl.data.settings.CalendarView
 import com.vknxworks.datectrl.ui.common.rememberToday
 import com.vknxworks.datectrl.ui.common.asColor
@@ -134,9 +135,9 @@ private fun MonthScreen() {
     }
 
     // Null until the calendar has answered once: the page doesn't say "nothing" before it knows.
-    val loaded by produceState<List<Instance>?>(null, selected, version) {
-        value = c.calendar.instancesForDays(selected, selected)
-    }
+    val read = rememberCalendarRead(selected, version) { c.calendar.instancesForDays(selected, selected) }
+    // The months whose dots couldn't be read.
+    val noDots = remember { mutableStateMapOf<YearMonth, Boolean>() }
 
     var quickAdd by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     val tabList = androidx.compose.foundation.lazy.rememberLazyListState()
@@ -171,7 +172,7 @@ private fun MonthScreen() {
         item {
             HorizontalPager(pager, Modifier.fillMaxWidth().height(GRID_HEIGHT + 8.dp), beyondViewportPageCount = 1) { page ->
                 val month = base.plusMonths((page - CENTER).toLong())
-                MonthGrid(month, first, selected, today, settings.weekNumbers, version) { c.selectedDay.value = it }
+                MonthGrid(month, first, selected, today, settings.weekNumbers, version, { noDots[month] = it }) { c.selectedDay.value = it }
             }
         }
         item {
@@ -185,8 +186,12 @@ private fun MonthScreen() {
                 CtrlSquareButton(Icons.AutoMirrored.Outlined.KeyboardArrowRight, stringResource(R.string.next_day), onClick = { c.selectedDay.value = selected.plusDays(1) }, size = 40.dp, tint = CtrlColors.Muted)
             }
         }
-        val dayEvents = loaded
-        if (dayEvents == null) {
+        val dayEvents = read.got
+        val unreadable = read.failed || noDots[shownMonth] == true
+        if (unreadable) item(key = "unreadable") { CalendarUnreadable(nothingShown = dayEvents.isNullOrEmpty()) }
+        if (unreadable && dayEvents.isNullOrEmpty()) {
+            // Not "nothing": that isn't known.
+        } else if (dayEvents == null) {
             item { Spacer(Modifier.height(180.dp)) }
         } else if (dayEvents.isEmpty()) {
             item {
@@ -216,16 +221,19 @@ private val WEEK_COL = 26.dp
 
 /** Six weeks starting on the week of the 1st, with a dot per event (up to three) under each day. */
 @Composable
-private fun MonthGrid(month: YearMonth, firstDay: DayOfWeek, selected: LocalDate, today: LocalDate, weekNumbers: Boolean, version: Int, onPick: (LocalDate) -> Unit) {
+private fun MonthGrid(month: YearMonth, firstDay: DayOfWeek, selected: LocalDate, today: LocalDate, weekNumbers: Boolean, version: Int, onUnreadable: (Boolean) -> Unit, onPick: (LocalDate) -> Unit) {
     val context = LocalContext.current
     val c = context.container
     val start = month.atDay(1).let { d -> d.minusDays(((d.dayOfWeek.value - firstDay.value + 7) % 7).toLong()) }
     val end = start.plusDays(41)
-    var cakes by remember { mutableStateOf(emptySet<LocalDate>()) }
-    val events by produceState(emptyMap<LocalDate, List<Int>>(), month, firstDay, version) {
-        val list = c.calendar.instancesForDays(start, end)
-        // Easter egg: days with a birthday get a little cake.
-        cakes = list.filter { e -> BirthdayWords.any { e.title.contains(it, ignoreCase = true) } }.map { it.firstDay() }.toSet()
+    val read = rememberCalendarRead(start, version) { c.calendar.instancesForDays(start, end) }
+    LaunchedEffect(read.failed) { onUnreadable(read.failed) }
+    // Easter egg: days with a birthday get a little cake.
+    val cakes = remember(read.got) {
+        read.got.orEmpty().filter { e -> BirthdayWords.any { e.title.contains(it, ignoreCase = true) } }.map { it.firstDay() }.toSet()
+    }
+    val events = remember(read.got, start) {
+        val list = read.got.orEmpty()
         val map = HashMap<LocalDate, MutableList<Int>>()
         for (e in list) {
             var d = maxOf(e.firstDay(), start)
@@ -235,7 +243,7 @@ private fun MonthGrid(month: YearMonth, firstDay: DayOfWeek, selected: LocalDate
                 d = d.plusDays(1)
             }
         }
-        value = map
+        map
     }
     Column(Modifier.fillMaxWidth().padding(horizontal = Gutter)) {
         for (week in 0 until 6) {

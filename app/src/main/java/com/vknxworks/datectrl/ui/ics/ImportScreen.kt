@@ -1,5 +1,6 @@
 package com.vknxworks.datectrl.ui.ics
 
+import com.vknxworks.datectrl.data.calendar.readUntilAnswered
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -99,7 +100,7 @@ fun ImportScreen(uriString: String) {
     }
     val target = writable.firstOrNull { it.id == calendarId }
     val events = (loaded as? Loaded.Ready)?.result?.events.orEmpty()
-    val existing by produceState<ExistingEvents?>(null, target?.id) { value = target?.let { c.ics.existing(it.id) } }
+    val existing by produceState<ExistingEvents?>(null, target?.id) { value = target?.let { t -> readUntilAnswered { c.ics.existing(t.id) } } }
     val duplicates = remember(events, existing) { existing?.let { ex -> events.count { ex.contains(it) } } ?: 0 }
     val toAdd = events.size - duplicates
 

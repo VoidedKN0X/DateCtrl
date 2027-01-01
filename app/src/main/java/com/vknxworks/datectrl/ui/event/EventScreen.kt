@@ -1,5 +1,7 @@
 package com.vknxworks.datectrl.ui.event
 
+import com.vknxworks.datectrl.ui.common.CalendarUnreadable
+import com.vknxworks.datectrl.ui.common.rememberCalendarRead
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -35,7 +37,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -74,6 +75,7 @@ import kotlinx.coroutines.launch
 private sealed interface Loaded {
     data object Loading : Loaded
     data object Missing : Loaded
+    data object Unreadable : Loaded
     data class Found(val e: EventDetail) : Loaded
 }
 
@@ -83,8 +85,12 @@ fun EventScreen(id: Long, begin: Long, end: Long) {
     val c = context.container
     val nav = LocalNavigator.current
     val version by c.calendar.version.collectAsStateWithLifecycle()
-    val state by produceState<Loaded>(Loaded.Loading, id, version) {
-        value = c.calendar.event(id)?.let { Loaded.Found(it) } ?: Loaded.Missing
+    val read = rememberCalendarRead(id, version) { c.calendar.event(id) }
+    val answer = read.got
+    val state = when {
+        answer != null -> answer.value?.let { Loaded.Found(it) } ?: Loaded.Missing
+        read.failed -> Loaded.Unreadable
+        else -> Loaded.Loading
     }
     val e = (state as? Loaded.Found)?.e
 
@@ -107,6 +113,7 @@ fun EventScreen(id: Long, begin: Long, end: Long) {
         when (val s = state) {
             Loaded.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = CtrlColors.AccentText) }
             Loaded.Missing -> MessageView(Icons.Outlined.EventBusy, stringResource(R.string.event_missing), stringResource(R.string.event_missing_body))
+            Loaded.Unreadable -> CalendarUnreadable(nothingShown = true)
             is Loaded.Found -> Details(s.e, begin, end)
         }
     }

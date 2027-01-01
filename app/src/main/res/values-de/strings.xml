@@ -24,6 +24,8 @@
     <string name="next_day">Nächster Tag</string>
     <string name="no_events_day">Nichts an diesem Tag</string>
     <string name="search_events">Termine suchen</string>
+    <string name="calendar_unreadable">Dein Kalender kann gerade nicht gelesen werden</string>
+    <string name="calendar_unreadable_body">DateCtrl versucht es von selbst noch einmal. Deine Termine wurden nicht geändert.</string>
     <string name="no_upcoming">Keine anstehenden Termine</string>
     <string name="no_upcoming_body">Nichts in den nächsten %1$d Monaten in den angezeigten Kalendern.</string>
     <string name="no_results">Keine Termine gefunden</string>

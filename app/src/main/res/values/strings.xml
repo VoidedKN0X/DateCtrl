@@ -31,6 +31,8 @@
     <string name="next_day">Next day</string>
     <string name="no_events_day">Nothing on this day</string>
     <string name="search_events">Search events</string>
+    <string name="calendar_unreadable">Your calendar can\'t be read now</string>
+    <string name="calendar_unreadable_body">DateCtrl tries again by itself. Your events weren\'t changed.</string>
     <string name="no_upcoming">No upcoming events</string>
     <string name="no_upcoming_body">Nothing in the next %1$d months in the calendars you show.</string>
     <string name="no_results">No events found</string>

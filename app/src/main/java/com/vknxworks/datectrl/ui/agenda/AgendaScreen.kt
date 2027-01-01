@@ -1,5 +1,7 @@
 package com.vknxworks.datectrl.ui.agenda
 
+import com.vknxworks.datectrl.ui.common.CalendarUnreadable
+import com.vknxworks.datectrl.ui.common.rememberCalendarRead
 import com.vknxworks.datectrl.ui.theme.pulseBackground
 import com.vknxworks.datectrl.ui.theme.PulseRingHero
 import androidx.compose.ui.res.pluralStringResource
@@ -38,7 +40,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -80,18 +81,17 @@ fun AgendaScreen() {
     // Follows the calendar: after midnight the list starts at the new day.
     val today = rememberToday()
     val until = today.plusMonths(months.toLong())
-    val all by produceState<List<Instance>?>(null, version, months, today) {
-        value = c.calendar.instancesForDays(today, until)
-    }
+    val read = rememberCalendarRead(today, months, version) { c.calendar.instancesForDays(today, until) }
+    val all = read.got
     val q = query.trim().lowercase()
     // Searching looks through every event in your calendars, past and future, not only the months shown.
-    val hits by produceState<List<SearchHit>?>(null, q, version) {
-        value = null
-        if (q.isNotEmpty()) {
+    val found = rememberCalendarRead(q, version) {
+        if (q.isEmpty()) emptyList() else {
             delay(250)
-            value = c.calendar.searchEvents(q)
+            c.calendar.searchEvents(q)
         }
     }
+    val hits = found.got.takeIf { found.what == q }
     val shown = remember(all, q) { if (q.isEmpty()) all.orEmpty() else emptyList() }
     var quickAdd by rememberSaveable { mutableStateOf(false) }
     // Each event under the day it starts, or today for one that's already going on.
@@ -125,7 +125,9 @@ fun AgendaScreen() {
                 modifier = Modifier.fillMaxWidth().padding(horizontal = Gutter, vertical = 6.dp),
             )
         }
-        if (q.isNotEmpty()) {
+        val unreadable = if (q.isEmpty()) read.failed else found.failed && found.what == q
+        if (unreadable) item(key = "unreadable") { CalendarUnreadable(nothingShown = if (q.isEmpty()) byDay.isEmpty() else hits.isNullOrEmpty()) }
+        if (q.isNotEmpty() && !(unreadable && hits.isNullOrEmpty())) {
             searchResults(hits, today) { h -> nav.navigate(EventRoute(h.eventId, h.begin, h.end)) }
         }
         if (q.isEmpty()) {
@@ -137,12 +139,12 @@ fun AgendaScreen() {
                     value = today.format(java.time.format.DateTimeFormatter.ofPattern("EEE d", java.util.Locale.getDefault())),
                     label = stringResource(R.string.today),
                     fraction = (now.toSecondOfDay() / 86_400f),
-                    line = pluralStringResource(R.plurals.hero_events_today, count, count),
+                    line = if (read.failed && count == 0) null else pluralStringResource(R.plurals.hero_events_today, count, count),
                     modifier = Modifier.padding(vertical = 4.dp),
                 )
             }
         }
-        if (q.isEmpty() && all != null && byDay.isEmpty()) {
+        if (q.isEmpty() && all != null && !read.failed && byDay.isEmpty()) {
             item {
                 if (q.isEmpty()) {
                     MessageView(

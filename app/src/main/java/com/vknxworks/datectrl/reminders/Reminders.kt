@@ -1,5 +1,8 @@
 package com.vknxworks.datectrl.reminders
 
+import android.app.AlarmManager
+import com.vknxworks.datectrl.data.calendar.READ_AGAIN_SOON
+import com.vknxworks.datectrl.data.calendar.readOrNull
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -30,7 +33,11 @@ class ReminderReceiver : BroadcastReceiver() {
         val pending = goAsync()
         Thread {
             try {
-                Reminders.fire(context.applicationContext, alarmTime)
+                Reminders.fireOrLater(context.applicationContext, alarmTime, 0)
+            } catch (_: Throwable) {
+                // A broken calendar provider must never crash the app.
+            }
+            try {
                 // Any calendar broadcast is also a chance to set lost snooze alarms again (DateCtrl was force-stopped,
                 // or the phone started and the restart broadcast hasn't come yet).
                 Snoozes.rearm(context.applicationContext)
@@ -46,6 +53,18 @@ class ReminderReceiver : BroadcastReceiver() {
 /** The buttons on a reminder: Snooze, Dismiss, and swiping it away. Not exported. */
 class ReminderActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == ACTION_READ_AGAIN) {
+            val waiting = goAsync()
+            Thread {
+                try {
+                    Reminders.fireOrLater(context.applicationContext, intent.getLongExtra(EXTRA_DUE, 0L), intent.getIntExtra(EXTRA_TRY, 1))
+                } catch (_: Throwable) {
+                } finally {
+                    waiting.finish()
+                }
+            }.start()
+            return
+        }
         val r = Reminders.Reminder.from(intent) ?: return
         val pending = goAsync()
         Thread {
@@ -61,7 +80,7 @@ class ReminderActionReceiver : BroadcastReceiver() {
                             Snoozes.alarm(context.applicationContext, r.eventId, r.begin, at)
                         } else {
                             // An alarm set by DateCtrl 0.6.1: show whatever is due now.
-                            Reminders.fire(context.applicationContext, System.currentTimeMillis())
+                            Reminders.fireOrLater(context.applicationContext, System.currentTimeMillis(), 0)
                         }
                     }
                 }
@@ -77,6 +96,11 @@ class ReminderActionReceiver : BroadcastReceiver() {
         const val ACTION_SNOOZE = "com.vknxworks.datectrl.REMINDER_SNOOZE"
         const val ACTION_REPOST = "com.vknxworks.datectrl.REMINDER_REPOST"
         const val ACTION_SNOOZE_DUE = "com.vknxworks.datectrl.REMINDER_SNOOZE_DUE"
+
+        /** The calendar couldn't be read when a reminder was due: try again. */
+        const val ACTION_READ_AGAIN = "com.vknxworks.datectrl.REMINDER_READ_AGAIN"
+        const val EXTRA_DUE = "due"
+        const val EXTRA_TRY = "try"
     }
 }
 
@@ -125,9 +149,33 @@ object Reminders {
         nm.createNotificationChannel(ch)
     }
 
-    /** Shows every alert that's due at [alarmTime] (or earlier and not shown yet) and marks it shown. */
-    fun fire(context: Context, alarmTime: Long) {
-        if (!granted(context, android.Manifest.permission.READ_CALENDAR)) return
+    /** The waits before the next try while the calendar can't be read: an alarm each, as DateCtrl may not be running. */
+    internal val TRY_AGAIN_MS = longArrayOf(30_000, 60_000, 2 * 60_000, 5 * 60_000, 10 * 60_000, 30 * 60_000, 60 * 60_000)
+
+    /** [fire], and when the calendar can't be read: again after a second and two more, and then by an alarm ([round] counts those). */
+    fun fireOrLater(context: Context, alarmTime: Long, round: Int) {
+        if (fire(context, alarmTime)) return
+        for (pause in READ_AGAIN_SOON) {
+            Thread.sleep(pause)
+            if (fire(context, alarmTime)) return
+        }
+        val wait = TRY_AGAIN_MS.getOrNull(round) ?: return
+        val am = context.getSystemService(AlarmManager::class.java) ?: return
+        val pi = PendingIntent.getBroadcast(
+            context, 0,
+            Intent(context, ReminderActionReceiver::class.java).setAction(ReminderActionReceiver.ACTION_READ_AGAIN)
+                .putExtra(ReminderActionReceiver.EXTRA_DUE, alarmTime).putExtra(ReminderActionReceiver.EXTRA_TRY, round + 1),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val at = System.currentTimeMillis() + wait
+        val exact = runCatching { am.canScheduleExactAlarms() }.getOrDefault(false) &&
+            runCatching { am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi) }.isSuccess
+        if (!exact) runCatching { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi) }
+    }
+
+    /** Shows every alert that's due at [alarmTime] (or earlier and not shown yet) and marks it shown. False when they can't be read. */
+    fun fire(context: Context, alarmTime: Long): Boolean {
+        if (!granted(context, android.Manifest.permission.READ_CALENDAR)) return true
         val show = enabled(context)
         val resolver = context.contentResolver
         val proj = arrayOf(
@@ -138,21 +186,24 @@ object Reminders {
         // EVENT_REMINDER can be sent by any app, so the time in it is only trusted up to a minute ahead: a made-up
         // time far in the future must not show (and mark as shown) reminders that aren't due yet.
         val upTo = minOf(maxOf(alarmTime, now), now + 60_000L)
-        val due = ArrayList<Triple<Long, Reminder, Long>>()
-        resolver.query(
-            CalendarAlerts.CONTENT_URI, proj,
-            "${CalendarAlerts.STATE}=? AND ${CalendarAlerts.ALARM_TIME}<=?",
-            arrayOf(CalendarAlerts.STATE_SCHEDULED.toString(), upTo.toString()),
-            "${CalendarAlerts.BEGIN} ASC",
-        )?.use { c ->
+        val due = readOrNull({
+            resolver.query(
+                CalendarAlerts.CONTENT_URI, proj,
+                "${CalendarAlerts.STATE}=? AND ${CalendarAlerts.ALARM_TIME}<=?",
+                arrayOf(CalendarAlerts.STATE_SCHEDULED.toString(), upTo.toString()),
+                "${CalendarAlerts.BEGIN} ASC",
+            )
+        }) { c ->
+            val rows = ArrayList<Triple<Long, Reminder, Long>>()
             while (c.moveToNext()) {
-                due += Triple(
+                rows += Triple(
                     c.getLong(0),
                     Reminder(c.getLong(1), c.getLong(2), c.getLong(3), c.getString(4).orEmpty(), c.getString(5).orEmpty(), c.getInt(6) != 0),
                     c.getLong(7),
                 )
             }
-        }
+            rows
+        } ?: return false
         val canWrite = granted(context, android.Manifest.permission.WRITE_CALENDAR)
         for ((alertId, r, alertTime) in due) {
             // An event that has already ended only gets a reminder if it ended in the last hour (the phone was off).
@@ -172,6 +223,7 @@ object Reminders {
             // If this was a snooze, it's shown now: its own alarm isn't needed any more.
             Snoozes.shown(context, r.eventId, r.begin, alertTime)
         }
+        return true
     }
 
     private fun broadcast(context: Context, action: String, r: Reminder, extra: Int): PendingIntent = PendingIntent.getBroadcast(

@@ -17,4 +17,12 @@ class SnoozeAlertTest {
         assertEquals(0L, fields[CalendarAlerts.NOTIFY_TIME])
         assertEquals(0L, fields[CalendarAlerts.RECEIVED_TIME])
     }
+
+    @Test
+    fun aSnoozeThatCannotBeReadComesBackSoonAndThenLessOften() {
+        assertEquals(1_000L, SnoozePlan.readAgainIn(at = 10_000L, now = 10_000L))
+        assertEquals(60_000L, SnoozePlan.readAgainIn(at = 0L, now = 60_000L))
+        // The phone was off for 5 hours, and the first read after it fails.
+        assertEquals(900_000L, SnoozePlan.readAgainIn(at = 0L, now = 5 * 3_600_000L))
+    }
 }

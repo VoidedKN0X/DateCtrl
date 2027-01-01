@@ -1,5 +1,7 @@
 package com.vknxworks.datectrl.ui.month
 
+import com.vknxworks.datectrl.ui.common.CalendarUnreadable
+import com.vknxworks.datectrl.ui.common.rememberCalendarRead
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -42,7 +44,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -282,9 +283,8 @@ private fun TimePage(
     val context = LocalContext.current
     val c = context.container
     val version by c.calendar.version.collectAsStateWithLifecycle()
-    val events by produceState(emptyList<Instance>(), start, days, version) {
-        value = c.calendar.instancesForDays(start, start.plusDays(days - 1L))
-    }
+    val read = rememberCalendarRead(start to days, version) { c.calendar.instancesForDays(start, start.plusDays(days - 1L)) }
+    val events = read.got.orEmpty()
     val dates = remember(start, days) { List(days) { start.plusDays(it.toLong()) } }
     val above = remember(events, dates) { dates.map { d -> events.filter { DayLayout.fillsDay(it, d) } } }
     val blocks = remember(events, dates) { dates.map { d -> DayLayout.of(events, d) } }
@@ -295,6 +295,7 @@ private fun TimePage(
     val nameSize = with(LocalDensity.current) { 10.sp.toDp().coerceAtMost(13.dp).toSp() }
 
     Column(Modifier.fillMaxWidth().padding(end = Gutter - 4.dp, start = 6.dp)) {
+        if (read.failed) CalendarUnreadable(nothingShown = false)
         if (days > 1) {
             Row(Modifier.fillMaxWidth().padding(start = hours)) {
                 dates.forEach { d ->

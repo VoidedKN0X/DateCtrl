@@ -98,7 +98,8 @@ fun RepeatSheet(initial: RepeatRule, start: LocalDate, onDismiss: () -> Unit, on
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 CtrlTextField(
                     value = every,
-                    onValueChange = { v -> if (v.length <= 2 && v.all { it.isDigit() }) every = v },
+                    // What is typed stays as it is: without its point, 1.5 would become 15. Only a whole number is taken.
+                    onValueChange = { every = it.take(6) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                     modifier = Modifier.weight(0.35f),
@@ -140,7 +141,7 @@ fun RepeatSheet(initial: RepeatRule, start: LocalDate, onDismiss: () -> Unit, on
                 EndKind.COUNT -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     CtrlTextField(
                         value = times,
-                        onValueChange = { v -> if (v.length <= 3 && v.all { it.isDigit() }) times = v },
+                        onValueChange = { times = it.take(6) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                         modifier = Modifier.weight(0.35f),
@@ -259,7 +260,7 @@ fun CustomReminderDialog(onDismiss: () -> Unit, onPick: (Int) -> Unit) {
     var amount by remember { mutableStateOf("1") }
     var unit by remember { mutableStateOf(60) }
     val n = amount.toIntOrNull()
-    val minutes = n?.let { it * unit }?.takeIf { it in 1..MAX_REMINDER_MINUTES }
+    val minutes = n?.takeIf { it in 1..MAX_REMINDER_MINUTES }?.let { it * unit }?.takeIf { it in 1..MAX_REMINDER_MINUTES }
     CtrlAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.reminder_custom), style = MaterialTheme.typography.titleLarge) },
@@ -267,7 +268,7 @@ fun CustomReminderDialog(onDismiss: () -> Unit, onPick: (Int) -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 CtrlTextField(
                     value = amount,
-                    onValueChange = { v -> if (v.length <= 4 && v.all { it.isDigit() }) amount = v },
+                    onValueChange = { amount = it.take(6) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                     modifier = Modifier.fillMaxWidth(),

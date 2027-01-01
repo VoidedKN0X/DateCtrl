@@ -1,5 +1,6 @@
 package com.vknxworks.datectrl.ui.calendars
 
+import com.vknxworks.datectrl.ui.common.CalendarUnreadable
 import android.content.Intent
 import android.provider.Settings
 import android.widget.Toast
@@ -95,6 +96,7 @@ fun CalendarsScreen() {
     val c = context.container
     val scope = rememberCoroutineScope()
     val calendars by c.calendar.calendars.collectAsStateWithLifecycle()
+    val unreadable by c.calendar.unreadable.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<CalendarInfo?>(null) }
     var creating by remember { mutableStateOf(false) }
     val nav = LocalNavigator.current
@@ -114,7 +116,8 @@ fun CalendarsScreen() {
                 trailing = { CtrlSquareButton(Icons.Outlined.Add, stringResource(R.string.add_calendar), onClick = { creating = true }) },
             )
         }
-        if (calendars.isEmpty()) {
+        if (unreadable) item(key = "unreadable") { CalendarUnreadable(nothingShown = calendars.isEmpty()) }
+        if (calendars.isEmpty() && !unreadable) {
             item {
                 MessageView(
                     Icons.Outlined.Layers, stringResource(R.string.no_calendars), stringResource(R.string.no_calendars_body),
@@ -198,8 +201,13 @@ fun CalendarsScreen() {
                 onDismiss = { editing = null },
                 onDelete = {
                     scope.launch {
-                        count = c.calendar.eventCount(cal.id)
-                        confirmDelete = true
+                        val n = c.calendar.eventCount(cal.id)
+                        if (n == null) {
+                            Toast.makeText(context, context.getString(R.string.calendar_unreadable), Toast.LENGTH_SHORT).show()
+                        } else {
+                            count = n
+                            confirmDelete = true
+                        }
                     }
                 },
             ) { name, color ->

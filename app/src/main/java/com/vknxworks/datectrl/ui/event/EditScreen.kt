@@ -1,5 +1,7 @@
 package com.vknxworks.datectrl.ui.event
 
+import com.vknxworks.datectrl.data.calendar.READ_AGAIN_SOON
+import com.vknxworks.datectrl.data.calendar.readUntilAnswered
 import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -102,7 +104,7 @@ import kotlinx.coroutines.launch
 
 private sealed interface Start {
     data object Loading : Start
-    data object Missing : Start
+    data class Missing(val why: Int) : Start
     data class Ready(val original: EventDetail?, val draft: EventDraft) : Start
 }
 
@@ -126,10 +128,15 @@ fun EditScreen(id: Long, begin: Long, day: Long, prefill: Boolean, onDone: ((Lon
         // Back from a page that lay on top: go on with what was open.
         if (opened.start != null) return@produceState
         val settings = c.settings.settings.value
-        val calendars = c.calendar.calendarsNow()
+        val calendars = readUntilAnswered(READ_AGAIN_SOON) { c.calendar.calendarsNow() } ?: c.calendar.calendars.value
         value = if (id >= 0) {
-            val e = c.calendar.event(id)
-            if (e == null || !e.writable) Start.Missing else Start.Ready(e, draftOf(e, begin))
+            val answer = readUntilAnswered(READ_AGAIN_SOON) { c.calendar.event(id) }
+            val e = answer?.value
+            when {
+                answer == null -> Start.Missing(R.string.calendar_unreadable)
+                e == null || !e.writable -> Start.Missing(R.string.event_missing)
+                else -> Start.Ready(e, draftOf(e, begin))
+            }
         } else {
             // Another app's event goes to the default calendar unless it named one that can be written.
             val pre = (if (prefill) c.prefill else null)?.let { p ->
@@ -145,9 +152,9 @@ fun EditScreen(id: Long, begin: Long, day: Long, prefill: Boolean, onDone: ((Lon
             ScreenTopBar(stringResource(R.string.edit_event))
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = CtrlColors.AccentText) }
         }
-        Start.Missing -> {
+        is Start.Missing -> {
             androidx.compose.runtime.LaunchedEffect(Unit) {
-                Toast.makeText(context, context.getString(R.string.event_missing), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(s.why), Toast.LENGTH_SHORT).show()
                 done(null)
             }
         }
@@ -264,7 +271,14 @@ private fun EditForm(original: EventDetail?, begin: Long, initial: EventDraft, f
         saving = true
         scope.launch {
             var draft = d.copy(title = d.title.trim(), location = d.location.trim(), description = d.description.trim())
-            val canWriteTo = c.calendar.calendarsNow().filter { it.writable }
+            val known = if (original != null) emptyList() else readUntilAnswered(READ_AGAIN_SOON) { c.calendar.calendarsNow() }
+            if (known == null) {
+                // Without knowing the calendars, a new one would be made beside yours.
+                saving = false
+                Toast.makeText(context, context.getString(R.string.save_failed), Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            val canWriteTo = known.filter { it.writable }
             if (original == null && canWriteTo.none { it.id == draft.calendarId }) {
                 val made = canWriteTo.firstOrNull()?.id ?: c.calendar.createLocal(context.getString(R.string.local_calendar_name), CALENDAR_COLORS.first())
                 if (made == null) {
@@ -347,7 +361,7 @@ private fun EditForm(original: EventDetail?, begin: Long, initial: EventDraft, f
                 // Other events at the same time (not all-day ones, not ones you declined, not this event itself).
                 val clashes by produceState(emptyList<com.vknxworks.datectrl.data.calendar.Instance>(), d.start, d.end) {
                     value = if (d.end > d.start) {
-                        c.calendar.instances(d.start - 1, d.end + 1).filter {
+                        readUntilAnswered { c.calendar.instances(d.start - 1, d.end + 1) }.orEmpty().filter {
                             !it.allDay && !it.declined && it.eventId != original?.id && it.eventId != original?.originalId &&
                                 it.begin < d.end && it.end > d.start
                         }

@@ -25,6 +25,8 @@
     <string name="next_day">Volgende dag</string>
     <string name="no_events_day">Niets op deze dag</string>
     <string name="search_events">Afspraken zoeken</string>
+    <string name="calendar_unreadable">Je agenda kan nu niet gelezen worden</string>
+    <string name="calendar_unreadable_body">DateCtrl probeert het vanzelf opnieuw. Je afspraken zijn niet gewijzigd.</string>
     <string name="no_upcoming">Geen komende afspraken</string>
     <string name="no_upcoming_body">Niets in de komende %1$d maanden in de kalenders die je toont.</string>
     <string name="no_results">Geen afspraken gevonden</string>

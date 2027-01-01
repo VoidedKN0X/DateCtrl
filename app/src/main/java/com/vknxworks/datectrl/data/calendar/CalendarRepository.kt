@@ -39,6 +39,11 @@ class CalendarRepository(private val context: Context, private val scope: Corout
     private val _calendars = MutableStateFlow<List<CalendarInfo>>(emptyList())
     val calendars: StateFlow<List<CalendarInfo>> = _calendars
 
+    private val _unreadable = MutableStateFlow(false)
+
+    /** The list of calendars couldn't be read the last time; [calendars] is what was read before. */
+    val unreadable: StateFlow<Boolean> = _unreadable
+
     private val _version = MutableStateFlow(0)
     val version: StateFlow<Int> = _version
 
@@ -67,19 +72,22 @@ class CalendarRepository(private val context: Context, private val scope: Corout
         reloadJob?.cancel()
         reloadJob = scope.launch {
             delay(delayMs)
-            val list = withContext(Dispatchers.IO) { runCatching { loadCalendars() }.getOrNull() }
-            if (list != null) _calendars.value = list
-            _version.value++
+            val list = readUntilAnswered(failed = { _unreadable.value = true; _version.value++ }) { withContext(Dispatchers.IO) { loadCalendars() } }
+            if (list != null) {
+                _calendars.value = list
+                _unreadable.value = false
+                _version.value++
+            }
         }
     }
 
-    private fun loadCalendars(): List<CalendarInfo> {
-        val out = ArrayList<CalendarInfo>()
+    private fun loadCalendars(): List<CalendarInfo>? {
         val proj = arrayOf(
             Calendars._ID, Calendars.CALENDAR_DISPLAY_NAME, Calendars.ACCOUNT_NAME, Calendars.ACCOUNT_TYPE,
             Calendars.CALENDAR_COLOR, Calendars.VISIBLE, Calendars.CALENDAR_ACCESS_LEVEL,
         )
-        resolver.query(Calendars.CONTENT_URI, proj, null, null, "${Calendars.ACCOUNT_NAME}, ${Calendars.CALENDAR_DISPLAY_NAME}")?.use { c ->
+        return readOrNull({ resolver.query(Calendars.CONTENT_URI, proj, null, null, "${Calendars.ACCOUNT_NAME}, ${Calendars.CALENDAR_DISPLAY_NAME}") }) { c ->
+            val out = ArrayList<CalendarInfo>()
             while (c.moveToNext()) {
                 out += CalendarInfo(
                     id = c.getLong(0),
@@ -91,20 +99,20 @@ class CalendarRepository(private val context: Context, private val scope: Corout
                     accessLevel = c.getInt(6),
                 )
             }
+            out
         }
-        return out
     }
 
     // ---------- Reading ----------
 
-    /** The calendars as they are right now (also updates [calendars]). */
-    suspend fun calendarsNow(): List<CalendarInfo> = withContext(Dispatchers.IO) {
+    /** The calendars as they are right now (also updates [calendars]), or null when they can't be read. */
+    suspend fun calendarsNow(): List<CalendarInfo>? = withContext(Dispatchers.IO) {
         if (!canRead()) return@withContext emptyList()
-        runCatching { loadCalendars() }.getOrNull()?.also { _calendars.value = it } ?: _calendars.value
+        loadCalendars()?.also { _calendars.value = it }
     }
 
-    /** Every occurrence between [from] and [to] (milliseconds) in visible calendars, sorted by start. */
-    suspend fun instances(from: Long, to: Long): List<Instance> = withContext(Dispatchers.IO) {
+    /** Every occurrence between [from] and [to] (milliseconds) in visible calendars, sorted by start; null when they can't be read. */
+    suspend fun instances(from: Long, to: Long): List<Instance>? = withContext(Dispatchers.IO) {
         if (!canRead()) return@withContext emptyList()
         val uri = Instances.CONTENT_URI.buildUpon().also {
             ContentUris.appendId(it, from)
@@ -114,34 +122,32 @@ class CalendarRepository(private val context: Context, private val scope: Corout
             Instances.EVENT_ID, Instances.BEGIN, Instances.END, Instances.TITLE, Instances.EVENT_LOCATION,
             Instances.ALL_DAY, Instances.CALENDAR_ID, Instances.DISPLAY_COLOR, Instances.SELF_ATTENDEE_STATUS, Instances.STATUS,
         )
-        val out = ArrayList<Instance>()
-        runCatching {
-            resolver.query(uri, proj, "${Instances.VISIBLE}=1", null, "${Instances.BEGIN} ASC, ${Instances.END} DESC")?.use { c ->
-                while (c.moveToNext()) {
-                    if (!c.isNull(9) && c.getInt(9) == Events.STATUS_CANCELED) continue
-                    out += Instance(
-                        eventId = c.getLong(0),
-                        begin = c.getLong(1),
-                        end = c.getLong(2),
-                        title = c.getString(3).orEmpty(),
-                        location = c.getString(4).orEmpty(),
-                        allDay = c.getInt(5) != 0,
-                        calendarId = c.getLong(6),
-                        color = if (c.isNull(7)) DEFAULT_COLOR else c.getInt(7),
-                        declined = !c.isNull(8) && c.getInt(8) == Attendees.ATTENDEE_STATUS_DECLINED,
-                    )
-                }
+        readOrNull({ resolver.query(uri, proj, "${Instances.VISIBLE}=1", null, "${Instances.BEGIN} ASC, ${Instances.END} DESC") }) { c ->
+            val out = ArrayList<Instance>()
+            while (c.moveToNext()) {
+                if (!c.isNull(9) && c.getInt(9) == Events.STATUS_CANCELED) continue
+                out += Instance(
+                    eventId = c.getLong(0),
+                    begin = c.getLong(1),
+                    end = c.getLong(2),
+                    title = c.getString(3).orEmpty(),
+                    location = c.getString(4).orEmpty(),
+                    allDay = c.getInt(5) != 0,
+                    calendarId = c.getLong(6),
+                    color = if (c.isNull(7)) DEFAULT_COLOR else c.getInt(7),
+                    declined = !c.isNull(8) && c.getInt(8) == Attendees.ATTENDEE_STATUS_DECLINED,
+                )
             }
+            out
         }
-        out
     }
 
     /**
      * Events in visible calendars whose title, location or description contains [query] (case-insensitive), from
      * any time: past and future, without going through every occurrence of repeating events. Newest start first,
-     * at most [limit].
+     * at most [limit]; null when they can't be read.
      */
-    suspend fun searchEvents(query: String, limit: Int = 300): List<SearchHit> = withContext(Dispatchers.IO) {
+    suspend fun searchEvents(query: String, limit: Int = 300): List<SearchHit>? = withContext(Dispatchers.IO) {
         val q = query.trim()
         if (!canRead() || q.isEmpty()) return@withContext emptyList()
         // LIKE with the wildcards in the query itself escaped.
@@ -152,43 +158,42 @@ class CalendarRepository(private val context: Context, private val scope: Corout
             Events._ID, Events.TITLE, Events.EVENT_LOCATION, Events.DTSTART, Events.DTEND, Events.DURATION,
             Events.ALL_DAY, Events.RRULE, Events.CALENDAR_ID, Events.DISPLAY_COLOR,
         )
-        val out = ArrayList<SearchHit>()
-        runCatching {
-            resolver.query(Events.CONTENT_URI, proj, sel, arrayOf(pattern, pattern, pattern), "${Events.DTSTART} DESC")?.use { c ->
-                while (c.moveToNext() && out.size < limit) {
-                    val start = c.getLong(3)
-                    val allDay = c.getInt(6) != 0
-                    val length = if (!c.isNull(4)) (c.getLong(4) - start).coerceAtLeast(0)
-                    else parseDuration(c.getString(5)) ?: if (allDay) DAY_MS else HOUR_MS
-                    out += SearchHit(
-                        eventId = c.getLong(0),
-                        title = c.getString(1).orEmpty(),
-                        location = c.getString(2).orEmpty(),
-                        begin = start,
-                        end = start + length,
-                        allDay = allDay,
-                        repeating = !c.getString(7).isNullOrBlank(),
-                        calendarId = c.getLong(8),
-                        color = if (c.isNull(9)) DEFAULT_COLOR else c.getInt(9),
-                    )
-                }
+        readOrNull({ resolver.query(Events.CONTENT_URI, proj, sel, arrayOf(pattern, pattern, pattern), "${Events.DTSTART} DESC") }) { c ->
+            val out = ArrayList<SearchHit>()
+            while (c.moveToNext() && out.size < limit) {
+                val start = c.getLong(3)
+                val allDay = c.getInt(6) != 0
+                val length = if (!c.isNull(4)) (c.getLong(4) - start).coerceAtLeast(0)
+                else parseDuration(c.getString(5)) ?: if (allDay) DAY_MS else HOUR_MS
+                out += SearchHit(
+                    eventId = c.getLong(0),
+                    title = c.getString(1).orEmpty(),
+                    location = c.getString(2).orEmpty(),
+                    begin = start,
+                    end = start + length,
+                    allDay = allDay,
+                    repeating = !c.getString(7).isNullOrBlank(),
+                    calendarId = c.getLong(8),
+                    color = if (c.isNull(9)) DEFAULT_COLOR else c.getInt(9),
+                )
             }
+            out
         }
-        out
     }
 
     /** Occurrences on the days [first]..[last] in the phone's time zone (all-day events by their own date). */
-    suspend fun instancesForDays(first: LocalDate, last: LocalDate): List<Instance> {
+    suspend fun instancesForDays(first: LocalDate, last: LocalDate): List<Instance>? {
         val zone = ZoneId.systemDefault()
         // A day wider on both sides: all-day events are stored at UTC midnight, which can fall on the day before.
         val from = first.minusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
         val to = last.plusDays(2).atStartOfDay(zone).toInstant().toEpochMilli()
-        return instances(from, to).filter { !it.lastDay(zone).isBefore(first) && !it.firstDay(zone).isAfter(last) }
+        return instances(from, to)?.filter { !it.lastDay(zone).isBefore(first) && !it.firstDay(zone).isAfter(last) }
     }
 
-    suspend fun event(id: Long): EventDetail? = withContext(Dispatchers.IO) {
-        if (!canRead()) return@withContext null
-        runCatching { loadEvent(id) }.getOrNull()
+    /** One event; the answer holds null when it isn't there any more, and there is no answer when it can't be read. */
+    suspend fun event(id: Long): Answer<EventDetail?>? = withContext(Dispatchers.IO) {
+        if (!canRead()) return@withContext Answer(null)
+        runCatching { Answer(loadEvent(id)) }.getOrNull()
     }
 
     private fun loadEvent(id: Long): EventDetail? {
@@ -222,7 +227,7 @@ class CalendarRepository(private val context: Context, private val scope: Corout
                 reminders = emptyList(),
                 attendees = emptyList(),
             )
-        } ?: return null
+        } ?: error("no answer")
         val reminders = ArrayList<Int>()
         resolver.query(Reminders.CONTENT_URI, arrayOf(Reminders.MINUTES, Reminders.METHOD), "${Reminders.EVENT_ID}=?", arrayOf(id.toString()), "${Reminders.MINUTES} ASC")?.use { c ->
             while (c.moveToNext()) {
@@ -232,7 +237,7 @@ class CalendarRepository(private val context: Context, private val scope: Corout
                     if (m !in reminders) reminders += m
                 }
             }
-        }
+        } ?: error("no answer")
         val attendees = ArrayList<Attendee>()
         resolver.query(
             Attendees.CONTENT_URI,
@@ -245,7 +250,7 @@ class CalendarRepository(private val context: Context, private val scope: Corout
                 if (email.isBlank() && name.isBlank()) continue
                 attendees += Attendee(name, email, c.getInt(2), c.getInt(3) == Attendees.RELATIONSHIP_ORGANIZER)
             }
-        }
+        } ?: error("no answer")
         // A lone attendee who is the calendar's own account isn't a guest list.
         val guests = if (attendees.size == 1 && attendees[0].email.equals(base.accountName, ignoreCase = true)) emptyList() else attendees
         return base.copy(reminders = reminders, attendees = guests)
@@ -472,10 +477,11 @@ class CalendarRepository(private val context: Context, private val scope: Corout
         }.getOrDefault(false).also { scheduleReload(0) }
     }
 
-    suspend fun eventCount(calendarId: Long): Int = withContext(Dispatchers.IO) {
-        runCatching {
-            resolver.query(Events.CONTENT_URI, arrayOf(Events._ID), "${Events.CALENDAR_ID}=? AND ${Events.DELETED}=0", arrayOf(calendarId.toString()), null)?.use { it.count } ?: 0
-        }.getOrDefault(0)
+    /** How many events a calendar holds, or null when that can't be read. */
+    suspend fun eventCount(calendarId: Long): Int? = withContext(Dispatchers.IO) {
+        readOrNull({
+            resolver.query(Events.CONTENT_URI, arrayOf(Events._ID), "${Events.CALENDAR_ID}=? AND ${Events.DELETED}=0", arrayOf(calendarId.toString()), null)
+        }) { it.count }
     }
 
     fun refreshNow() = scheduleReload(0)

@@ -24,6 +24,8 @@
     <string name="next_day">Jour suivant</string>
     <string name="no_events_day">Rien ce jour-là</string>
     <string name="search_events">Rechercher des événements</string>
+    <string name="calendar_unreadable">Votre calendrier ne peut pas être lu pour le moment</string>
+    <string name="calendar_unreadable_body">DateCtrl réessaie automatiquement. Vos événements n\'ont pas été modifiés.</string>
     <string name="no_upcoming">Aucun événement à venir</string>
     <string name="no_upcoming_body">Rien dans les %1$d prochains mois dans les agendas affichés.</string>
     <string name="no_results">Aucun événement trouvé</string>

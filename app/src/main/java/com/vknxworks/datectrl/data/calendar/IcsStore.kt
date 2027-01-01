@@ -34,20 +34,18 @@ class IcsStore(context: Context) {
         resolver.openInputStream(uri)?.use { IcsParser.parse(it) } ?: throw IOException("Can't open the file")
     }
 
-    /** UID, start and title of every event in a calendar, to find duplicates. */
-    suspend fun existing(calendarId: Long): ExistingEvents = withContext(Dispatchers.IO) { loadExisting(calendarId) }
+    /** UID, start and title of every event in a calendar, to find duplicates; null when they can't be read. */
+    suspend fun existing(calendarId: Long): ExistingEvents? = withContext(Dispatchers.IO) { loadExisting(calendarId) }
 
-    private fun loadExisting(calendarId: Long): ExistingEvents {
+    private fun loadExisting(calendarId: Long): ExistingEvents? = readOrNull({
+        resolver.query(
+            Events.CONTENT_URI, arrayOf(Events.UID_2445, Events.DTSTART, Events.TITLE),
+            "${Events.CALENDAR_ID}=? AND ${Events.DELETED}=0", arrayOf(calendarId.toString()), null,
+        )
+    }) { c ->
         val rows = ArrayList<ExistingEvents.Row>()
-        runCatching {
-            resolver.query(
-                Events.CONTENT_URI, arrayOf(Events.UID_2445, Events.DTSTART, Events.TITLE),
-                "${Events.CALENDAR_ID}=? AND ${Events.DELETED}=0", arrayOf(calendarId.toString()), null,
-            )?.use { c ->
-                while (c.moveToNext()) rows += ExistingEvents.Row(c.getString(0), c.getLong(1), c.getString(2).orEmpty())
-            }
-        }
-        return ExistingEvents.of(rows)
+        while (c.moveToNext()) rows += ExistingEvents.Row(c.getString(0), c.getLong(1), c.getString(2).orEmpty())
+        ExistingEvents.of(rows)
     }
 
     data class ImportResult(val added: Int, val skipped: Int, val failed: Int)
@@ -55,7 +53,8 @@ class IcsStore(context: Context) {
     /** Adds [events] to [calendar], skipping the ones already in it. Only for calendars you can write to. */
     suspend fun import(calendar: CalendarInfo, events: List<IcsEvent>, onProgress: (Int) -> Unit): ImportResult = withContext(Dispatchers.IO) {
         if (!calendar.writable) return@withContext ImportResult(0, 0, events.size)
-        val existing = loadExisting(calendar.id)
+        // What is there already can't be read: adding everything would put events in twice.
+        val existing = loadExisting(calendar.id) ?: return@withContext ImportResult(0, 0, events.size)
         var added = 0
         var skipped = 0
         var failed = 0
@@ -174,7 +173,7 @@ class IcsStore(context: Context) {
                     cancelled = !c.isNull(14) && c.getInt(14) == Events.STATUS_CANCELED, syncId = str(15), originalSyncId = str(16),
                 )
             }
-        }
+        } ?: throw IOException("The calendar can't be read")
         return out
     }
 
@@ -193,7 +192,7 @@ class IcsStore(context: Context) {
                 val m = c.getInt(1)
                 if (m !in list) list += m
             }
-        }
+        } ?: throw IOException("The calendar can't be read")
         return out
     }
 
@@ -259,7 +258,7 @@ class IcsStore(context: Context) {
         }.build()
         resolver.query(uri, arrayOf(Instances.EVENT_ID), "${Instances.CALENDAR_ID}=?", arrayOf(calendarId.toString()), null)?.use { c ->
             while (c.moveToNext()) inRange += c.getLong(0)
-        }
+        } ?: throw IOException("The calendar can't be read")
         // An occurrence of a changed event brings its series along.
         val byId = all.associateBy { it.id }
         val bySync = all.filter { it.syncId != null }.associateBy { it.syncId!! }

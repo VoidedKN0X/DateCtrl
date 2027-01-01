@@ -1,5 +1,8 @@
 package com.vknxworks.datectrl.reminders
 
+import com.vknxworks.datectrl.data.calendar.READ_AGAIN_SOON
+import com.vknxworks.datectrl.data.calendar.readOrNull
+import com.vknxworks.datectrl.data.calendar.Answer
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -104,12 +107,14 @@ object Snoozes {
         PendingIntent.FLAG_IMMUTABLE or flags,
     )
 
-    private fun arm(context: Context, e: Entry) {
+    /** Sets the alarm for [e] at its own time, or [later] when the calendar couldn't be read then. */
+    private fun arm(context: Context, e: Entry, later: Long? = null) {
+        val at = later ?: e.at
         val am = context.getSystemService(AlarmManager::class.java) ?: return
         val pi = alarmIntent(context, e, PendingIntent.FLAG_UPDATE_CURRENT) ?: return
         val exact = SnoozePlan.alarm(runCatching { am.canScheduleExactAlarms() }.getOrDefault(false)) == SnoozePlan.Alarm.EXACT
-        val done = exact && runCatching { am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, e.at, pi) }.isSuccess
-        if (!done) runCatching { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, e.at, pi) }
+        val done = exact && runCatching { am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi) }.isSuccess
+        if (!done) runCatching { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi) }
     }
 
     private fun disarm(context: Context, e: Entry) {
@@ -118,23 +123,23 @@ object Snoozes {
         pi.cancel()
     }
 
-    /** The state of the snooze's calendar alert row, or null if there is none (or it can't be read). */
-    private fun rowState(context: Context, e: Entry): Int? {
-        if (!granted(context, android.Manifest.permission.READ_CALENDAR)) return null
-        return runCatching {
+    /** The state of the snooze's calendar alert row; the answer holds null if there is none, and there is no answer when it can't be read. */
+    private fun rowState(context: Context, e: Entry): Answer<Int?>? {
+        if (!granted(context, android.Manifest.permission.READ_CALENDAR)) return Answer(null)
+        return readOrNull({
             context.contentResolver.query(
                 CalendarAlerts.CONTENT_URI, arrayOf(CalendarAlerts.STATE),
                 "${CalendarAlerts.EVENT_ID}=? AND ${CalendarAlerts.BEGIN}=? AND ${CalendarAlerts.ALARM_TIME}=?",
                 arrayOf(e.eventId.toString(), e.begin.toString(), e.at.toString()), null,
-            )?.use { c ->
-                var state: Int? = null
-                while (c.moveToNext()) {
-                    val s = c.getInt(0)
-                    if (state == null || s == CalendarAlerts.STATE_SCHEDULED) state = s
-                }
-                state
+            )
+        }) { c ->
+            var state: Int? = null
+            while (c.moveToNext()) {
+                val s = c.getInt(0)
+                if (state == null || s == CalendarAlerts.STATE_SCHEDULED) state = s
             }
-        }.getOrNull()
+            Answer(state)
+        }
     }
 
     private fun writeRow(context: Context, e: Entry, now: Long): Boolean = runCatching {
@@ -159,15 +164,15 @@ object Snoozes {
         }
     }
 
-    /** Title and place of the event, or null if it's gone (deleted here or in another app) or can't be read. */
-    private fun event(context: Context, eventId: Long): Pair<String, String>? {
-        if (!granted(context, android.Manifest.permission.READ_CALENDAR)) return null
-        return runCatching {
+    /** Title and place of the event; the answer holds null if it's gone (deleted here or in another app), and there is no answer when it can't be read. */
+    private fun event(context: Context, eventId: Long): Answer<Pair<String, String>?>? {
+        if (!granted(context, android.Manifest.permission.READ_CALENDAR)) return Answer(null)
+        return readOrNull({
             context.contentResolver.query(
                 ContentUris.withAppendedId(Events.CONTENT_URI, eventId),
                 arrayOf(Events.TITLE, Events.EVENT_LOCATION, Events.DELETED), null, null, null,
-            )?.use { c -> if (c.moveToFirst() && c.getInt(2) == 0) c.getString(0).orEmpty() to c.getString(1).orEmpty() else null }
-        }.getOrNull()
+            )
+        }) { c -> Answer(if (c.moveToFirst() && c.getInt(2) == 0) c.getString(0).orEmpty() to c.getString(1).orEmpty() else null) }
     }
 
     /**
@@ -196,16 +201,31 @@ object Snoozes {
     fun alarm(context: Context, eventId: Long, begin: Long, at: Long) {
         val e = get(context, eventId, begin) ?: return // Dismissed, opened or deleted meanwhile.
         if (e.at != at) return // Replaced by a newer snooze; its own alarm is set.
-        deliver(context, e, System.currentTimeMillis())
+        deliver(context, e, System.currentTimeMillis(), quick = true)
     }
 
-    private fun deliver(context: Context, e: Entry, now: Long) {
+    /** Shows a snooze that is due. False when the calendar can't be read: it stays then. [quick]: first two more tries within a few seconds. */
+    private fun deliver(context: Context, e: Entry, now: Long, quick: Boolean): Boolean {
+        var answer = event(context, e.eventId)
+        if (quick) {
+            for (pause in READ_AGAIN_SOON) {
+                if (answer != null) break
+                Thread.sleep(pause)
+                answer = event(context, e.eventId)
+            }
+        }
+        if (answer == null && e.end > now - SnoozePlan.LATE_MS) {
+            // The calendar can't be read now: the snooze stays, and comes again a little later.
+            arm(context, e, System.currentTimeMillis() + SnoozePlan.readAgainIn(e.at, now))
+            return false
+        }
         prefs(context).edit().remove(e.key).commit()
-        val state = rowState(context, e)
-        val ev = event(context, e.eventId)
+        val state = rowState(context, e)?.value
+        val ev = answer?.value
         val d = SnoozePlan.due(state, ev != null, e.end, now, Reminders.enabled(context))
         if (d.markFired) setRowState(context, e, CalendarAlerts.STATE_SCHEDULED, CalendarAlerts.STATE_FIRED)
         if (d.show && ev != null) Reminders.show(context, Reminders.Reminder(e.eventId, e.begin, e.end, ev.first, ev.second, e.allDay))
+        return answer != null
     }
 
     /**
@@ -221,9 +241,15 @@ object Snoozes {
         // Only write a row back when the existing ones can be read too, so none is written twice.
         val canWrite = granted(context, android.Manifest.permission.WRITE_CALENDAR) &&
             granted(context, android.Manifest.permission.READ_CALENDAR)
+        // The quick tries only once for all of them: Android gives a broadcast a few seconds.
+        var quick = true
         for (e in list) {
-            when (SnoozePlan.rearm(e, now, rowState(context, e), canWrite)) {
-                SnoozePlan.Rearm.DELIVER -> { disarm(context, e); deliver(context, e, now) }
+            val state = rowState(context, e)
+            when (SnoozePlan.rearm(e, now, state?.value, canWrite && state != null)) {
+                SnoozePlan.Rearm.DELIVER -> {
+                    disarm(context, e)
+                    if (!deliver(context, e, now, quick)) quick = false
+                }
                 SnoozePlan.Rearm.ARM -> arm(context, e)
                 SnoozePlan.Rearm.ARM_AND_RESTORE_ROW -> {
                     writeRow(context, e, now)
